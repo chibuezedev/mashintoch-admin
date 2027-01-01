@@ -8,6 +8,8 @@ import { Compose } from "@/components/compose";
 import { EmailList } from "@/components/emails";
 import { StateBadge, StatusBadges } from "@/components/status";
 import { Facts, TableCard } from "@/components/table";
+import { PaymentActions } from "@/components/payment-actions";
+import { AccountMenu, KeyRevoke, PerceptosActions } from "@/components/user-actions";
 import { ago, Badge, Card, Empty, ErrorNote, fmtDate, fmtTime, Meter, num, PageHeader, Segmented, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { PRODUCT_NAME, words } from "@/lib/labels";
@@ -60,11 +62,11 @@ function Overview({ u }: { u: UserDetail }) {
   );
 }
 
-function Perceptos({ u }: { u: UserDetail }) {
-  const { account: a, keys, usage, requests, pipelines } = u.perceptos;
+function Perceptos({ u, reload }: { u: UserDetail; reload: () => void }) {
+  const { account: a, keys, usage, requests, pipelines, reservations } = u.perceptos;
   return (
     <>
-      <Card title="Plan and credits">
+      <Card title="Plan and credits" action={<PerceptosActions u={u} onChanged={reload} />}>
         {a ? (
           <div className="grid gap-4">
             <div>
@@ -92,9 +94,9 @@ function Perceptos({ u }: { u: UserDetail }) {
       </Card>
       <TableCard
         title="API keys"
-        head={["Name", "Key", "Status", "Scopes", "Last used", "Created"]}
+        head={["Name", "Key", "Status", "Scopes", "Last used", "Created", "Revoke"]}
         empty="No API keys"
-        rows={keys.map((k) => [k.name, <span key="k" className="dc-mono">{`${k.prefix}…${k.lastFour}`}</span>, <StateBadge key="s" value={k.status} />, k.scopes?.join(", ") ?? "All tasks", ago(k.lastUsed), fmtDate(k.createdAt)])}
+        rows={keys.map((k) => [k.name, <span key="k" className="dc-mono">{`${k.prefix}…${k.lastFour}`}</span>, <StateBadge key="s" value={k.status} />, k.scopes?.join(", ") ?? "All tasks", ago(k.lastUsed), fmtDate(k.createdAt), <KeyRevoke key="r" k={k} onChanged={reload} />])}
       />
       <TableCard
         title={`Usage, last ${usage.days} days: ${num(usage.totals.succeeded + usage.totals.failed)} requests, ${num(usage.totals.credits)} credits`}
@@ -102,8 +104,21 @@ function Perceptos({ u }: { u: UserDetail }) {
         empty="No requests in the last 30 days"
         rows={usage.byEndpoint.map((e) => [e.endpoint, num(e.calls), num(e.errors), num(e.credits), ms(e.p50Ms), ms(e.p95Ms)])}
       />
+      {reservations.length > 0 && (
+        <TableCard
+          title="Credits on hold"
+          head={["Started", "Endpoint", "Key", "Credits", "Released by"]}
+          empty="Nothing is on hold"
+          rows={reservations.map((h) => [fmtTime(h.createdAt), h.endpoint, h.key, num(h.credits), fmtTime(h.expiresAt)])}
+        />
+      )}
       <TableCard
         title="Last requests"
+        action={
+          <Link prefetch={false} href={`/perceptos?user=${u.profile.id}`} className="dc-btn dc-btn-ghost dc-btn-sm">
+            See all
+          </Link>
+        }
         head={["Time", "Endpoint", "Status", "Key", "Latency", "Credits"]}
         empty="No requests in the last 30 days"
         rows={requests.map((r) => [
@@ -148,9 +163,9 @@ function Chatterly({ u }: { u: UserDetail }) {
         rows={episodes.map((e) => [e.title, <StateBadge key="s" value={e.status} />, e.scheduledAt && fmtTime(e.scheduledAt), e.startedAt && fmtTime(e.startedAt), e.endedAt && fmtTime(e.endedAt), words(e.recordingStatus)])}
       />
       <TableCard
-        title={`Voice sessions (${num(counts.sessions)})`}
+        title={`Rehearsals (${num(counts.sessions)})`}
         head={["Started", "Mode", "Status", "Length", "Ended because"]}
-        empty="No voice sessions"
+        empty="No rehearsals"
         rows={sessions.map((s) => [fmtTime(s.createdAt), words(s.mode), words(s.status), minutes(s.durationSec), s.endReason])}
       />
       <TableCard title={`Credits used, last ${usage.days} days`} head={["For", "Credits"]} empty="No credits used in the last 30 days" rows={usage.byKind.map((k) => [words(k.kind), num(k.credits)])} />
@@ -158,10 +173,10 @@ function Chatterly({ u }: { u: UserDetail }) {
   );
 }
 
-const Payments = ({ u }: { u: UserDetail }) => (
+const Payments = ({ u, reload }: { u: UserDetail; reload: () => void }) => (
   <TableCard
     title="Payments and receipts"
-    head={["Date", "Product", "For", "Amount", "Status", "Paid with", "Receipt", "Reference"]}
+    head={["Date", "Product", "For", "Amount", "Status", "Paid with", "Receipt", "Reference", "Actions"]}
     empty="No payments"
     rows={u.payments.map((p) => [
       fmtTime(p.paidAt ?? p.createdAt),
@@ -176,6 +191,7 @@ const Payments = ({ u }: { u: UserDetail }) => (
       p.method,
       p.receipt && `${p.receipt.number}${p.receipt.sentAt ? `, sent ${fmtDate(p.receipt.sentAt)}` : ", not sent"}`,
       <span key="r" className="dc-mono">{p.reference}</span>,
+      <PaymentActions key="x" p={p} onChanged={reload} />,
     ])}
   />
 );
@@ -206,6 +222,7 @@ export function UserView({ id }: { id: string }) {
   if (error) return <>{back}<ErrorNote error={error} onRetry={() => void mutate()} /></>;
   if (!u) return <>{back}<Skeleton className="h-96" /></>;
   const p = u.profile;
+  const reload = () => void mutate();
   return (
     <>
       {back}
@@ -217,9 +234,12 @@ export function UserView({ id }: { id: string }) {
           </span>
         }
         actions={
-          <button type="button" className="dc-btn dc-btn-primary" onClick={() => setWriting(true)}>
-            <Mail aria-hidden="true" /> Email
-          </button>
+          <>
+            <button type="button" className="dc-btn dc-btn-primary" onClick={() => setWriting(true)}>
+              <Mail aria-hidden="true" /> Email
+            </button>
+            <AccountMenu u={u} onChanged={reload} />
+          </>
         }
       />
       <div className="mb-4 max-w-full overflow-x-auto">
@@ -239,9 +259,9 @@ export function UserView({ id }: { id: string }) {
       </div>
       <div className="grid grid-cols-1 gap-4">
         {tab === "overview" && <Overview u={u} />}
-        {tab === "perceptos" && <Perceptos u={u} />}
+        {tab === "perceptos" && <Perceptos u={u} reload={reload} />}
         {tab === "chatterly" && <Chatterly u={u} />}
-        {tab === "payments" && <Payments u={u} />}
+        {tab === "payments" && <Payments u={u} reload={reload} />}
         {tab === "emails" && <EmailList emails={u.emails} />}
         {tab === "history" && <History u={u} />}
       </div>

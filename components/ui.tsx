@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { AlertTriangle, CircleAlert, Info, X } from "lucide-react";
 import { errorText } from "@/lib/api";
 
@@ -130,6 +130,8 @@ function useModal(onClose: () => void, ref: React.RefObject<HTMLElement | null>,
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.querySelector<HTMLElement>("[data-autofocus], input, textarea, select, button:not([data-close])")?.focus();
     const onKey = (e: KeyboardEvent) => {
+      // Only the dialog on top answers the keyboard.
+      if ([...document.querySelectorAll("[role=dialog]")].pop() !== ref.current) return;
       if (e.key === "Escape" && !locked) close.current();
       if (e.key === "Tab" && ref.current) {
         const f = [...ref.current.querySelectorAll<HTMLElement>("a[href], button:not(:disabled), input:not(:disabled), select, textarea, [tabindex='0']")];
@@ -155,13 +157,14 @@ function useModal(onClose: () => void, ref: React.RefObject<HTMLElement | null>,
 
 export function Dialog({ title, onClose, children, footer, locked = false, wide = false }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; locked?: boolean; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   useModal(onClose, ref, locked);
   return (
     <>
       <div className="dc-backdrop" onClick={locked ? undefined : onClose} aria-hidden="true" />
-      <div ref={ref} className={`dc-dialog ${wide ? "dc-dialog-wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby="dc-dialog-title">
+      <div ref={ref} className={`dc-dialog ${wide ? "dc-dialog-wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="dc-dialog-head flex items-start justify-between gap-3">
-          <h2 id="dc-dialog-title" className="dc-h2">
+          <h2 id={titleId} className="dc-h2">
             {title}
           </h2>
           {!locked && (
@@ -178,6 +181,8 @@ export function Dialog({ title, onClose, children, footer, locked = false, wide 
 }
 
 export const num = (n: number) => n.toLocaleString("en-US");
+/** "1 link", "2 links". */
+export const count = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
 export const fmtDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" }) : "–");
 // Days from the API are UTC.
 export const fmtDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });

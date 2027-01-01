@@ -2,11 +2,12 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { num } from "@/components/ui";
 
 export function Pager({ page, limit, total, onPage }: { page: number; limit: number; total: number; onPage: (p: number) => void }) {
+  if (!total) return null;
   const last = Math.max(1, Math.ceil(total / limit));
   return (
     <nav aria-label="Pagination" className="mt-3 flex items-center justify-between gap-3">
       <p className="dc-small dc-t2" aria-live="polite">
-        {total ? `${num((page - 1) * limit + 1)}–${num(Math.min(total, page * limit))} of ${num(total)}` : "0"}
+        {`${num((page - 1) * limit + 1)}–${num(Math.min(total, page * limit))} of ${num(total)}`}
       </p>
       {last > 1 && (
         <div className="flex gap-2">

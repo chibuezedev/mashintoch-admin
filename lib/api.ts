@@ -22,7 +22,14 @@ export class ApiError extends Error {
 
 export const SIGNED_OUT = "admin-signed-out";
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+// Set by components/reauth.tsx: asks for the password or Google, and answers
+// whether it was given.
+let confirmIdentity: (() => Promise<boolean>) | null = null;
+export const setConfirmIdentity = (fn: typeof confirmIdentity) => {
+  confirmIdentity = fn;
+};
+
+async function call<T>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
   let res: Response;
   try {
     res = await fetch(BASE + path, {
@@ -38,6 +45,12 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   const json = await res.json().catch(() => null);
   if (res.ok) return json?.data as T;
   const error = new ApiError(res.status, json?.error?.code ?? "HTTP_ERROR", json?.error?.message ?? `Request failed (${res.status})`);
+  // Destructive actions need a check from the last 10 minutes. Nothing was
+  // done yet, so once confirmed the same call goes again.
+  if (error.code === "REAUTH_REQUIRED" && !retried && confirmIdentity) {
+    if (await confirmIdentity()) return call<T>(method, path, body, true);
+    throw new ApiError(403, "REAUTH_REQUIRED", "Not done: it needs your password or Google first.");
+  }
   // The session ended (idle, 8 hours, signed out elsewhere, role removed).
   if (!path.startsWith("/auth/") && (error.code === "UNAUTHENTICATED" || error.message === "Admins only")) window.dispatchEvent(new Event(SIGNED_OUT));
   throw error;

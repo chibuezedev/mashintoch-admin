@@ -16,5 +16,10 @@ export function useFilters() {
     const s = next.toString();
     router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
   };
-  return { get: (k: string) => params.get(k) ?? "", set, search: params.toString(), clear: () => router.replace(pathname, { scroll: false }) };
+  // Only these, dropping the rest.
+  const replace = (only: Record<string, string>) => {
+    const s = new URLSearchParams(Object.entries(only).filter(([, v]) => v)).toString();
+    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+  };
+  return { replace, get: (k: string) => params.get(k) ?? "", set, search: params.toString(), clear: () => router.replace(pathname, { scroll: false }) };
 }

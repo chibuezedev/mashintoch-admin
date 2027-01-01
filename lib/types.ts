@@ -78,6 +78,7 @@ export interface UserDetail {
   perceptos: {
     account: {
       plan: string;
+      planId: string;
       monthlyCredits: number;
       usedCredits: number;
       reservedCredits: number;
@@ -97,7 +98,8 @@ export interface UserDetail {
       totals: { succeeded: number; failed: number; credits: number; videoSeconds: number };
       byEndpoint: { endpoint: string; calls: number; errors: number; credits: number; p50Ms: number | null; p95Ms: number | null }[];
     };
-    requests: { id: string; endpoint: string; task: string | null; key: string | null; status: number; errorType: string | null; latencyMs: number | null; credits: number; createdAt: string }[];
+    reservations: Reservation[];
+    requests: RequestRow[];
   };
   chatterly: {
     account: { plan: string; planStatus: string; pendingPlan: string | null; balance: number; planCredits: number; topupCredits: number; periodEnd: string } | null;
@@ -107,20 +109,7 @@ export interface UserDetail {
     sessions: { id: string; mode: string; status: string; durationSec: number; endReason: string | null; createdAt: string }[];
     usage: { days: number; byKind: { kind: string; credits: number; quantity: number }[] };
   };
-  payments: {
-    product: Product;
-    reference: string;
-    item: string;
-    origin: string;
-    display: string;
-    mode: "test" | "live";
-    status: string;
-    method: string | null;
-    failureReason: string | null;
-    createdAt: string;
-    paidAt: string | null;
-    receipt: { number: string; sentAt: string | null } | null;
-  }[];
+  payments: PaymentRow[];
   emails: EmailRow[];
   activity: { at: string; type: string; summary: string }[];
   audit: AuditRow[];
@@ -170,4 +159,102 @@ export interface Draft {
   from: string;
   replyTo: string;
   templates: { id: string; name: string; subject: string; body: string }[];
+}
+
+export interface PaymentRow {
+  product: Product;
+  reference: string;
+  item: string;
+  origin: string;
+  display: string;
+  mode: "test" | "live";
+  status: string;
+  method: string | null;
+  failureReason: string | null;
+  createdAt: string;
+  paidAt: string | null;
+  receipt: { number: string; sentAt: string | null } | null;
+  paystackUrl: string | null;
+}
+
+export type Person = { id: string; email: string; name: string | null };
+
+export interface RequestRow {
+  id: string;
+  endpoint: string;
+  task: string | null;
+  key: string | null;
+  status: number;
+  errorType: string | null;
+  latencyMs: number | null;
+  credits: number;
+  videoSeconds: number | null;
+  createdAt: string;
+}
+
+export interface Reservation {
+  id: string;
+  endpoint: string;
+  credits: number;
+  key: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface FailedRenewal {
+  product: Product;
+  user: Person | null;
+  plan: string;
+  state: string;
+  periodEnd: string;
+  failedAt: string | null;
+  endsAt: string | null;
+  card: { brand: string | null; last4: string } | null;
+}
+
+export interface Revenue {
+  mode: "live" | "test";
+  months: { month: string; chatterly: number; perceptos: number }[];
+  items: { product: Product; month: string; currency: string; amount: number; usd: number; count: number; refunded: number; refunds: number }[];
+}
+
+export interface HubCard {
+  slug: string;
+  title: string;
+  summary: string;
+  task: string;
+  modality: string;
+  params: number | null;
+  licence: { weights: string; rating: string; commercial: string; gated: boolean };
+  status: string;
+  runs: { cloud: boolean; onDevice: boolean };
+  tags: string[];
+  listed: boolean;
+  updatedAt: string;
+}
+
+export interface HubModel extends HubCard {
+  cardMd: string | null;
+  registryId: string | null;
+  runtime: string | null;
+  licence: HubCard["licence"] & { code?: string; data?: string; reason: string; url?: string };
+  source: { kind: string; url: string; repo?: string; revision?: string };
+  files: { name: string; url: string; sha256: string; sizeBytes?: number; format: string }[];
+  createdBy: string | null;
+  updatedBy: string | null;
+}
+
+export interface Suggestion {
+  id: string;
+  url: string;
+  host: string;
+  note: string | null;
+  count: number;
+  status: "pending" | "accepted" | "rejected";
+  reviewNote: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  modelSlug: string | null;
+  createdAt: string;
+  user: Person | null;
 }

@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Inbox, LogOut, type LucideIcon, Menu, Monitor, Moon, Sun, Users } from "lucide-react";
+import { Boxes, CreditCard, Inbox, LogOut, type LucideIcon, Menu, Mic, Monitor, Moon, ScanEye, Sun, Users } from "lucide-react";
 import useSWR, { useSWRConfig } from "swr";
 import { Mark } from "@/components/logo";
 import { MenuButton } from "@/components/menu";
+import { Reauth } from "@/components/reauth";
 import { ErrorNote, Skeleton } from "@/components/ui";
 import { api, ApiError, SIGNED_OUT } from "@/lib/api";
 import { setTheme, useTheme } from "@/lib/theme";
@@ -16,6 +17,10 @@ import type { InboxCounts, Me } from "@/lib/types";
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/users", label: "Users", icon: Users },
   { href: "/inbox", label: "Inbox", icon: Inbox },
+  { href: "/perceptos", label: "PerceptOS", icon: ScanEye },
+  { href: "/chatterly", label: "Chatterly", icon: Mic },
+  { href: "/billing", label: "Billing", icon: CreditCard },
+  { href: "/hub", label: "Hub", icon: Boxes },
 ];
 
 const THEMES: { value: ThemeChoice; label: string; icon: LucideIcon }[] = [
@@ -130,6 +135,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           )}
         </main>
       </div>
+      <Reauth />
     </>
   );
 }

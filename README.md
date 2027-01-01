@@ -21,9 +21,11 @@ the real one.
 
 ## Layout
 
-- `app/login`, `app/(portal)/users`, `app/(portal)/inbox`: the screens.
+- `app/login`, `app/(portal)/*`: the screens, one folder each.
 - `components/shell.tsx`: navigation, and sending people without an admin session to sign in.
 - `components/ui.tsx`, `components/menu.tsx`, `app/console.css`: PerceptOS's console design. Keep them in step with it.
+- `components/action.tsx`: confirms an action and asks why. `components/reauth.tsx`: asks for the password or Google when the
+  API wants it, then the same call goes again.
 - `lib/api.ts`: every call to the API. `lib/types.ts`: what it answers.
 - `next.config.mjs`: the content security policy, noindex and no-framing headers.
 

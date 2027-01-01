@@ -64,7 +64,7 @@ function Detail({ row, onChanged }: { row: { source: InboxSource; id: string }; 
     ...(x.company ? [["Company", x.company] as [string, string]] : []),
     ...(x.from ? [["Came from", x.from] as [string, string]] : []),
     ...(m.source === "newsletter" ? [["Consent", x.unsubscribedAt ? `Unsubscribed ${fmtTime(x.unsubscribedAt)}` : x.consent ? "Agreed to updates" : "No consent"] as [string, string]] : []),
-    ...(m.source === "hub" ? ([["Link", <span key="u" className="break-all">{x.url}</span>], ["Suggested", `${x.count} time(s)`], ["Review", words(x.review ?? "")]] as [string, React.ReactNode][]) : []),
+    ...(m.source === "hub" ? ([["Link", <span key="u" className="break-all">{x.url}</span>], ["Suggested", `${x.count} time(s)`], ["Review", <Link key="r" prefetch={false} className="underline underline-offset-2" href={`/hub${x.review === "pending" ? "" : `?status=${x.review}`}`}>{x.review === "pending" ? "Waiting" : words(x.review ?? "")}</Link>]] as [string, React.ReactNode][]) : []),
     ...(m.source === "guests"
       ? ([["Our email", `${words(x.kind ?? "")}, ${x.sendStatus}`], ["Invited by", <Link key="h" prefetch={false} className="underline underline-offset-2" href={`/users/${x.hostId}`}>Host&apos;s account</Link>]] as [string, React.ReactNode][])
       : []),

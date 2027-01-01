@@ -39,6 +39,7 @@ function Overview({ u }: { u: UserDetail }) {
             ["Signed up", fmtTime(p.createdAt)],
             ["Status", words(p.status)],
             ["Email verified", p.verified ? "Yes" : "No"],
+            ["Updates by email", p.productUpdates ? "Turned on" : "Off"],
             ["Signs in with", methods || "Nothing set"],
             ["Products used", p.products.map((x) => PRODUCT_NAME[x]).join(", ") || "None yet"],
             ["Onboarding", p.onboarding.completed ? "Completed" : "Not completed"],

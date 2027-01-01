@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Boxes, CreditCard, Inbox, LogOut, type LucideIcon, Menu, Mic, Monitor, Moon, ScanEye, Sun, Users } from "lucide-react";
+import { Activity, Boxes, ChartColumn, CreditCard, Inbox, LogOut, type LucideIcon, Megaphone, Menu, Mic, Monitor, Moon, ScanEye, ScrollText, Sun, Users } from "lucide-react";
 import useSWR, { useSWRConfig } from "swr";
 import { Mark } from "@/components/logo";
 import { MenuButton } from "@/components/menu";
@@ -21,6 +21,10 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/chatterly", label: "Chatterly", icon: Mic },
   { href: "/billing", label: "Billing", icon: CreditCard },
   { href: "/hub", label: "Hub", icon: Boxes },
+  { href: "/updates", label: "Updates", icon: Megaphone },
+  { href: "/metrics", label: "Metrics", icon: ChartColumn },
+  { href: "/health", label: "Health", icon: Activity },
+  { href: "/audit", label: "Audit log", icon: ScrollText },
 ];
 
 const THEMES: { value: ThemeChoice; label: string; icon: LucideIcon }[] = [

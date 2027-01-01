@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { Pager } from "@/components/pager";
 import { SearchBox } from "@/components/search";
-import { SignupsChart } from "@/components/signups-chart";
+import { Bars } from "@/components/charts";
 import { StatusBadges } from "@/components/status";
-import { ago, Card, Empty, ErrorNote, fmtDate, num, PageHeader, Skeleton } from "@/components/ui";
+import { ago, Card, Empty, ErrorNote, fmtDate, fmtDay, num, PageHeader, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { PLANS, planName, PRODUCT_NAME } from "@/lib/labels";
 import type { Page, Product, Signups, UserRow } from "@/lib/types";
@@ -38,7 +38,7 @@ function SignupsCard() {
               </div>
             ))}
           </dl>
-          <SignupsChart items={data.items} />
+          <Bars name="Signups per day" series={[{ name: "Signups", color: "var(--c-chart-1)" }]} points={data.items.map((d) => ({ label: fmtDay(d.date), values: [d.count] }))} height={96} />
         </div>
       )}
     </Card>

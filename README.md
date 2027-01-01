@@ -26,6 +26,7 @@ the real one.
 - `components/ui.tsx`, `components/menu.tsx`, `app/console.css`: PerceptOS's console design. Keep them in step with it.
 - `components/action.tsx`: confirms an action and asks why. `components/reauth.tsx`: asks for the password or Google when the
   API wants it, then the same call goes again.
+- `components/charts.tsx`: the columns and lines on Users and Metrics. `lib/csv.ts`: the CSV downloads.
 - `lib/api.ts`: every call to the API. `lib/types.ts`: what it answers.
 - `next.config.mjs`: the content security policy, noindex and no-framing headers.
 

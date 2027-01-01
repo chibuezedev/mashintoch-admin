@@ -71,6 +71,7 @@ export interface UserDetail {
     createdAt: string | null;
     onboarding: { completed: boolean; selectedProduct: string | null; creatorType: string | null };
     pendingDeletion: { requestedAt: string; scheduledFor: string } | null;
+    productUpdates: boolean;
     signInMethods: { password: boolean; google: boolean; apple: boolean };
     products: Product[];
   };
@@ -175,6 +176,60 @@ export interface PaymentRow {
   paidAt: string | null;
   receipt: { number: string; sentAt: string | null } | null;
   paystackUrl: string | null;
+}
+
+export interface AuditRow {
+  id: string;
+  at: string;
+  actor: string;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  target: string | null;
+  userId: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  reason: string | null;
+  ip: string | null;
+}
+
+export type Audience = "newsletter" | "users" | "everyone";
+export interface Campaign {
+  id: string;
+  audience: Audience;
+  subject: string;
+  body: string;
+  status: "sending" | "done" | "stopped";
+  sentBy: string;
+  createdAt: string;
+  finishedAt: string | null;
+  counts: { total: number; waiting: number; sent: number; failed: number; skipped: number };
+}
+
+export interface LogStats {
+  requests: number;
+  errors: number;
+  credits: number;
+  videoSeconds: number;
+  p50Ms: number | null;
+  p95Ms: number | null;
+}
+export interface Metrics {
+  days: number;
+  per: "day" | "week";
+  items: { date: string; signups: number; activated: number; shows: number }[];
+  totals: { signups: number; activated: number; shows: number; activatedEver: number };
+  log: { days: number; items: ({ date: string } & LogStats)[]; tasks: ({ task: string } & LogStats)[]; totals: LogStats };
+  activeKeys: { from: string; to: string; keys: number }[];
+  conversion: { users: number; paying: number; newlyPaying: number };
+  mrr: { usd: number; chatterly: { usd: number; plans: number }; perceptos: { usd: number; plans: number } };
+}
+
+export interface Health {
+  checkedAt: string;
+  services: { id: string; name: string; status: "up" | "down" | "unknown" | "off"; ms: number | null; detail: string | null }[];
+  queues: { videoJobs: number; oldestVideoJob: string | null; guestEmails: number; campaignEmails: number };
+  backup: { state: "ok" | "failed" | "late" | "never"; at: string | null; sizeBytes: number | null; note: string | null };
 }
 
 export type Person = { id: string; email: string; name: string | null };

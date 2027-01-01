@@ -43,6 +43,9 @@
 
   /* Charts (validated pair: dataviz validate_palette.js) */
   --c-chart-1: light-dark(#d19d00, #d9a400);
+  /* Two lines or columns together; checked for colour blindness on both surfaces. */
+  --c-pair-1: light-dark(#b98900, #d28e05);
+  --c-pair-2: light-dark(#0b6fa6, #338ced);
   --c-chart-err: light-dark(#c8553d, #e0715a);
   --c-chart-grid: light-dark(#ece8da, #222b20);
   --c-uptime-none: light-dark(#e3dfd0, #2a3327);
@@ -842,4 +845,47 @@ html:has(.dc) .mv-layer {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ---------- Charts (components/charts.tsx) ---------- */
+.dc-chart-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--c-chart-grid);
+}
+.dc-chart-col {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.dc-chart-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 100%;
+  width: calc(100% - 2px);
+  max-width: 24px;
+  margin: 0 auto;
+}
+.dc-chart-stack > i {
+  display: block;
+  min-height: 2px;
+}
+.dc-chart-stack > i:first-child {
+  border-radius: 4px 4px 0 0;
+}
+.dc-chart-col:hover .dc-chart-stack > i,
+.dc-chart-col:focus-visible .dc-chart-stack > i {
+  filter: brightness(1.1);
+}
+.dc-chart-dot {
+  position: absolute;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px var(--c-surface);
 }

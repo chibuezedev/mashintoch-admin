@@ -10,7 +10,7 @@ import { Pager } from "@/components/pager";
 import { SearchBox } from "@/components/search";
 import { Facts } from "@/components/table";
 import { toast } from "@/components/toast";
-import { ago, Badge, Card, Empty, ErrorNote, fmtTime, PageHeader, Segmented, Skeleton } from "@/components/ui";
+import { ago, Badge, Card, Empty, ErrorNote, fmtTime, PageHeader, Segmented, Skeleton, When } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { SOURCE_NAME, words } from "@/lib/labels";
 import type { InboxCounts, InboxDetail, InboxRow, InboxSource, Page } from "@/lib/types";
@@ -59,7 +59,7 @@ function Detail({ row, onChanged }: { row: { source: InboxSource; id: string }; 
   if (!m) return <Skeleton className="h-72" />;
   const x = m.meta;
   const facts: [string, React.ReactNode][] = [
-    ["Received", fmtTime(m.createdAt)],
+    ["Received", <When key="t1" at={m.createdAt} />],
     ["Email", m.email ?? m.user?.email],
     ...(x.company ? [["Company", x.company] as [string, string]] : []),
     ...(x.from ? [["Came from", x.from] as [string, string]] : []),
@@ -102,7 +102,7 @@ function Detail({ row, onChanged }: { row: { source: InboxSource; id: string }; 
             <div key={i}>
               <p className="whitespace-pre-wrap break-words">{n.text}</p>
               <p className="dc-small dc-t3">
-                {n.by}, {fmtTime(n.at)}
+                {n.by}, <When at={n.at} />
               </p>
             </div>
           ))}
@@ -190,7 +190,7 @@ export function InboxView() {
                               {unread && <span className="dc-dot text-[var(--c-chart-1)]" role="img" aria-label="Unread" />}
                               <span className={`min-w-0 flex-1 truncate ${unread ? "font-semibold" : "font-medium"}`}>{titleOf(r)}</span>
                               {r.repliedAt && <Badge tone="ok">Replied</Badge>}
-                              <span className="shrink-0 dc-small dc-t3">{ago(r.createdAt)}</span>
+                              <span className="shrink-0 dc-small dc-t3"><When at={r.createdAt} as="ago" /></span>
                             </span>
                             <span className="mt-0.5 block truncate dc-small dc-t2">{r.text ?? (r.name ? r.email : (r.meta.from ?? ""))}</span>
                           </button>

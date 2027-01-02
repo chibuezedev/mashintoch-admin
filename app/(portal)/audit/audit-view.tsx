@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { apiQuery, DateFilters, FilterRow, SelectFilter, TextFilter } from "@/components/filters";
 import { ListTable, useApi } from "@/components/list";
-import { count, fmtTime, PageHeader } from "@/components/ui";
+import { count, PageHeader, When } from "@/components/ui";
 import { words } from "@/lib/labels";
 import type { AuditRow, Page } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
@@ -51,7 +51,7 @@ export function AuditView() {
         head={["Time", "By", "Action", "About", "What changed, and why", "From IP"]}
         empty="Nothing matches"
         row={(r) => [
-          fmtTime(r.at),
+          <When key="t1" at={r.at} />,
           r.actor,
           actionName(r.action),
           r.userId && r.target ? (

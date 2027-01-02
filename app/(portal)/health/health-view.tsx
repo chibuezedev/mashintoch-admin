@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { useApi } from "@/components/list";
 import { TableCard } from "@/components/table";
-import { Badge, Callout, Card, ErrorNote, fmtTime, num, PageHeader, Skeleton, Stat, type Tone } from "@/components/ui";
+import { Badge, Callout, Card, ErrorNote, fmtTime, num, PageHeader, Skeleton, Stat, type Tone, When } from "@/components/ui";
 import type { Health } from "@/lib/types";
 
 const STATUS: Record<Health["services"][number]["status"], [string, Tone]> = { up: ["Up", "ok"], down: ["Down", "danger"], unknown: ["Can't tell", "neutral"], off: ["Not set up", "neutral"] };
@@ -77,7 +77,7 @@ export function HealthView() {
                 <p className="dc-t2">The backup job hasn&apos;t reported here. docs/ADMIN.md in the server has the line to add to it.</p>
               ) : (
                 <p>
-                  {fmtTime(data.backup.at)}
+                  <When at={data.backup.at} />
                   {data.backup.sizeBytes !== null && `, ${size(data.backup.sizeBytes)}`}
                   {data.backup.note && <span className="block dc-t2">{data.backup.note}</span>}
                   {data.backup.state === "late" && <span className="block dc-t2">Nothing since. It should report every night.</span>}

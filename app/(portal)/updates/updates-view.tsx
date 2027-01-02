@@ -5,7 +5,7 @@ import { Loader2, Send } from "lucide-react";
 import { ActionDialog } from "@/components/action";
 import { ListTable, useApi } from "@/components/list";
 import { toast } from "@/components/toast";
-import { Badge, Callout, Card, count, Dialog, ErrorNote, fmtTime, num, PageHeader, type Tone } from "@/components/ui";
+import { Badge, Callout, Card, count, Dialog, ErrorNote, num, PageHeader, type Tone, When } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Audience, Campaign, Page } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
@@ -139,7 +139,7 @@ export function UpdatesView() {
             head={["Sent", "Subject", "To", "Status", "Delivered to Resend", "Skipped", "Failed", "By", "Stop"]}
             empty="Nothing sent yet"
             row={(c, changed) => [
-              fmtTime(c.createdAt),
+              <When key="t1" at={c.createdAt} />,
               c.subject,
               AUDIENCE[c.audience],
               <Badge key="s" tone={STATE[c.status][1]}>{STATE[c.status][0]}</Badge>,

@@ -5,7 +5,7 @@ import { ListTable, useApi, UserLink } from "@/components/list";
 import { PaymentActions } from "@/components/payment-actions";
 import { StateBadge } from "@/components/status";
 import { TableCard } from "@/components/table";
-import { Badge, count, ErrorNote, fmtDate, fmtTime, num, PageHeader, Skeleton, Stat } from "@/components/ui";
+import { Badge, count, ErrorNote, fmtDate, num, PageHeader, Skeleton, Stat, When } from "@/components/ui";
 import { money, PRODUCT_NAME, words } from "@/lib/labels";
 import type { FailedRenewal, PaymentRow, Person, Revenue } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
@@ -33,8 +33,8 @@ function Renewals() {
         <Badge key="s" tone={r.state === "past_due" ? "danger" : "warn"}>
           {r.state === "past_due" ? `Payment failed${r.failedAt ? ` ${fmtDate(r.failedAt)}` : ""}` : "Renewal hasn't come"}
         </Badge>,
-        fmtDate(r.periodEnd),
-        r.endsAt && fmtTime(r.endsAt),
+        <When key="t1" at={r.periodEnd} as="date" />,
+        r.endsAt && <When key="t2" at={r.endsAt} />,
         r.card && `${words(r.card.brand ?? "card")} •••• ${r.card.last4}`,
       ])}
     />
@@ -88,7 +88,7 @@ export function BillingView() {
             head={["Date", "Customer", "Product", "For", "Amount", "Status", "Paid with", "Reference", "Actions"]}
             empty="No payments match"
             row={(p, reload) => [
-              fmtTime(p.paidAt ?? p.createdAt),
+              <When key="t3" at={p.paidAt ?? p.createdAt} />,
               <UserLink key="u" user={p.user} />,
               PRODUCT_NAME[p.product],
               `${p.item}${p.origin === "renewal" ? " (renewal)" : ""}`,

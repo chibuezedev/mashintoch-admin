@@ -4,7 +4,7 @@ import { apiQuery, currentTab, FilterRow, SelectFilter, TabBar, TextFilter } fro
 import { ListTable, useApi, UserLink } from "@/components/list";
 import { StateBadge } from "@/components/status";
 import { TableCard } from "@/components/table";
-import { count, ErrorNote, fmtDate, fmtTime, num, PageHeader, Skeleton, Stat } from "@/components/ui";
+import { count, ErrorNote, num, PageHeader, Skeleton, Stat, When } from "@/components/ui";
 import { duration, words } from "@/lib/labels";
 import type { Person } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
@@ -110,7 +110,7 @@ export function ChatterlyView() {
             title={(d) => count(d.total, "episode")}
             head={["Episode", "Show", "Host", "Status", "When", "Ran for", "Co-host spoke", "Credits"]}
             empty="No episodes match"
-            row={(e) => [e.title, e.show, <UserLink key="u" user={e.user} />, <StateBadge key="s" value={e.status} />, fmtTime(e.startedAt ?? e.scheduledAt ?? e.createdAt), ran(e), e.cohostSeconds ? duration(e.cohostSeconds) : null, num(e.credits)]}
+            row={(e) => [e.title, e.show, <UserLink key="u" user={e.user} />, <StateBadge key="s" value={e.status} />, <When key="t1" at={e.startedAt ?? e.scheduledAt ?? e.createdAt} />, ran(e), e.cohostSeconds ? duration(e.cohostSeconds) : null, num(e.credits)]}
           />
         </>
       )}
@@ -126,7 +126,7 @@ export function ChatterlyView() {
             title={(d) => count(d.total, "show")}
             head={["Show", "Host", "Format", "Visibility", "Episodes", "Went live", "Created"]}
             empty="No shows match"
-            row={(s) => [s.name, <UserLink key="u" user={s.user} />, words(s.format), words(s.visibility), num(s.episodes), num(s.ran), fmtDate(s.createdAt)]}
+            row={(s) => [s.name, <UserLink key="u" user={s.user} />, words(s.format), words(s.visibility), num(s.episodes), num(s.ran), <When key="t2" at={s.createdAt} as="date" />]}
           />
         </>
       )}
@@ -139,7 +139,7 @@ export function ChatterlyView() {
             title={(d) => count(d.total, "rehearse session")}
             head={["Started", "User", "Mode", "Status", "Length", "Ended because"]}
             empty="No sessions"
-            row={(s) => [fmtTime(s.createdAt), <UserLink key="u" user={s.user} />, words(s.mode), words(s.status), duration(s.durationSec), s.endReason && words(s.endReason)]}
+            row={(s) => [<When key="t3" at={s.createdAt} />, <UserLink key="u" user={s.user} />, words(s.mode), words(s.status), duration(s.durationSec), s.endReason && words(s.endReason)]}
           />
         </>
       )}

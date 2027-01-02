@@ -7,7 +7,7 @@ import { ActionDialog, type ActionSpec } from "@/components/action";
 import { apiQuery, currentTab, FilterRow, SelectFilter, TabBar, TextFilter } from "@/components/filters";
 import { ListTable, UserLink } from "@/components/list";
 import { MenuButton } from "@/components/menu";
-import { Badge, count, fmtDate, num, PageHeader, type Tone } from "@/components/ui";
+import { Badge, count, num, PageHeader, type Tone, When } from "@/components/ui";
 import { api } from "@/lib/api";
 import { words } from "@/lib/labels";
 import type { HubCard, Suggestion } from "@/lib/types";
@@ -106,7 +106,7 @@ export function HubView() {
               </div>,
               s.user ? <UserLink key="u" user={s.user} /> : "Not signed in",
               num(s.count),
-              fmtDate(s.createdAt),
+              <When key="t1" at={s.createdAt} as="date" />,
               <span key="s">
                 <Badge tone={STATE[s.status]}>{s.status === "pending" ? "Waiting" : words(s.status)}</Badge> {s.modelSlug && <Link prefetch={false} className="dc-small underline" href={`/hub/models/${s.modelSlug}`}>{s.modelSlug}</Link>}
               </span>,
@@ -141,7 +141,7 @@ export function HubView() {
               </span>,
               [m.runs.cloud && "Cloud", m.runs.onDevice && "On device"].filter(Boolean).join(", ") || null,
               m.listed ? "Yes" : <Badge key="h">Hidden</Badge>,
-              fmtDate(m.updatedAt),
+              <When key="t2" at={m.updatedAt} as="date" />,
             ]}
           />
         </>

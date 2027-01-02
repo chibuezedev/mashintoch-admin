@@ -8,8 +8,9 @@ export const PLANS: [string, string][] = [
 ];
 export const SOURCE_NAME: Record<InboxSource, string> = { contact: "Messages", newsletter: "Waitlist and newsletter", hub: "Hub suggestions", guests: "Show guests" };
 // "show_created" -> "Show created"
-export const words = (s: string) => planName(s.replace(/[._]/g, " ").toLowerCase());
+// Old records can lack any field, so every formatter takes a missing value.
+export const words = (s: string | null | undefined) => (s ? planName(s.replace(/[._]/g, " ").toLowerCase()) : "–");
 export const ENDPOINTS = ["detect", "classify", "segment", "pose", "face", "ocr", "moderate", "depth", "pipeline", "video", "data_basic_scan", "data_deep_scan", "annotate", "pii_scan"];
-export const duration = (s: number) => (s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`);
+export const duration = (s: number | null | undefined) => (s == null ? "–" : s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`);
 // Minor units: cents or kobo.
 export const money = (minor: number, currency: string) => new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "narrowSymbol", minimumFractionDigits: minor % 100 ? 2 : 0 }).format(minor / 100);

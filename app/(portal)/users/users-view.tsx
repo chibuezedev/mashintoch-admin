@@ -7,7 +7,7 @@ import { Pager } from "@/components/pager";
 import { SearchBox } from "@/components/search";
 import { Bars } from "@/components/charts";
 import { StatusBadges } from "@/components/status";
-import { ago, Card, Empty, ErrorNote, fmtDate, fmtDay, num, PageHeader, Skeleton } from "@/components/ui";
+import { ago, Card, Empty, ErrorNote, fmtDay, num, PageHeader, Skeleton, When } from "@/components/ui";
 import { api } from "@/lib/api";
 import { PLANS, planName, PRODUCT_NAME } from "@/lib/labels";
 import type { Page, Product, Signups, UserRow } from "@/lib/types";
@@ -133,8 +133,8 @@ export function UsersView() {
                             .map((p) => `${PRODUCT_NAME[p]} ${planName(u.plans[p])}`)
                             .join(", ") || <span className="dc-t3">Free</span>}
                         </td>
-                        <td>{fmtDate(u.createdAt)}</td>
-                        <td className="dc-t2">{ago(u.lastSeenAt)}</td>
+                        <td><When at={u.createdAt} as="date" /></td>
+                        <td className="dc-t2"><When at={u.lastSeenAt} as="ago" /></td>
                       </tr>
                     ))}
                   </tbody>

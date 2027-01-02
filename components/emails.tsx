@@ -1,5 +1,5 @@
 import { StateBadge } from "@/components/status";
-import { Card, Empty, fmtTime } from "@/components/ui";
+import { Card, Empty, When } from "@/components/ui";
 import { words } from "@/lib/labels";
 import type { EmailRow } from "@/lib/types";
 
@@ -16,7 +16,7 @@ export function EmailList({ emails, title = "Emails sent" }: { emails: EmailRow[
                 <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="min-w-0 flex-1 truncate font-medium">{e.subject ?? words(e.type)}</span>
                   <StateBadge value={e.status} />
-                  <span className="dc-small dc-t2">{fmtTime(e.sentAt)}</span>
+                  <span className="dc-small dc-t2"><When at={e.sentAt} /></span>
                 </summary>
                 <p className="mt-2 dc-small dc-t2">
                   To {e.to}

@@ -6,7 +6,7 @@ import { ActionDialog, type ActionSpec } from "@/components/action";
 import { MenuButton, type MenuItem } from "@/components/menu";
 import { api } from "@/lib/api";
 import { planName } from "@/lib/labels";
-import { Badge, fmtTime, num } from "@/components/ui";
+import { Badge, fmtTime, num, When } from "@/components/ui";
 import type { UserDetail } from "@/lib/types";
 
 const icon = "size-4 dc-t2";
@@ -219,7 +219,7 @@ export function PerceptosActions({ u, onChanged }: { u: UserDetail; onChanged: (
 
 export function KeyRevoke({ k, onChanged }: { k: UserDetail["perceptos"]["keys"][number]; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
-  if (k.status === "REVOKED") return k.revokedAt ? <Badge>{fmtTime(k.revokedAt)}</Badge> : null;
+  if (k.status === "REVOKED") return k.revokedAt ? <Badge><When at={k.revokedAt} /></Badge> : null;
   return (
     <>
       <button type="button" className="dc-btn dc-btn-ghost dc-btn-sm" onClick={() => setOpen(true)}>

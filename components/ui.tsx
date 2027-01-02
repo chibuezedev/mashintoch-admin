@@ -180,22 +180,39 @@ export function Dialog({ title, onClose, children, footer, locked = false, wide 
   );
 }
 
-export const num = (n: number) => n.toLocaleString("en-US");
+export const num = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) ? n.toLocaleString("en-US") : "–");
 /** "1 link", "2 links". */
 export const count = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
-export const fmtDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" }) : "–");
+
+const valid = (iso: string | null | undefined): iso is string => Boolean(iso) && !Number.isNaN(Date.parse(iso!));
+// All three use the browser's time zone.
+export const fmtDate = (iso?: string | null) => (valid(iso) ? new Date(iso).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" }) : "–");
+export const fmtTime = (iso?: string | null) =>
+  valid(iso) ? new Date(iso).toLocaleString("en-GB", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "–";
+const fmtFull = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { weekday: "short", year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" });
 // Days from the API are UTC.
 export const fmtDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-export const fmtTime = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleString("en-GB", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "–";
 
 /** "2 min ago", "Yesterday", or a date. */
 export function ago(iso: string | null | undefined, now = Date.now()) {
-  if (!iso) return "–";
+  if (!valid(iso)) return "–";
   const s = Math.round((now - Date.parse(iso)) / 1000);
   if (s < 60) return "Just now";
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86_400) return `${Math.floor(s / 3600)} h ago`;
   if (s < 172_800) return "Yesterday";
   return fmtDate(iso);
+}
+
+const SHOW = { time: fmtTime, date: fmtDate, ago: (iso?: string | null) => ago(iso) };
+
+/** A time, with the full timestamp and time zone on hover. */
+export function When({ at, as = "time" }: { at: string | null | undefined; as?: keyof typeof SHOW }) {
+  if (!valid(at)) return <span className="dc-t3">–</span>;
+  return (
+    <time dateTime={at} title={fmtFull(at)}>
+      {SHOW[as](at)}
+    </time>
+  );
 }

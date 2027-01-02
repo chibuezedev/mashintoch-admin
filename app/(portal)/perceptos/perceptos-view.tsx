@@ -3,7 +3,7 @@
 import { apiQuery, currentTab, DateFilters, FilterRow, SelectFilter, TabBar, TextFilter } from "@/components/filters";
 import { ListTable, useApi, UserLink } from "@/components/list";
 import { TableCard } from "@/components/table";
-import { Badge, count, ErrorNote, fmtTime, num, PageHeader, Skeleton } from "@/components/ui";
+import { Badge, count, ErrorNote, num, PageHeader, Skeleton, When } from "@/components/ui";
 import { ENDPOINTS, words } from "@/lib/labels";
 import type { Page, Person, RequestRow, Reservation } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
@@ -62,7 +62,7 @@ export function PerceptosView() {
             head={["Time", "User", "Endpoint", "Status", "Key", "Latency", "Credits"]}
             empty="No requests match"
             row={(r) => [
-              fmtTime(r.createdAt),
+              <When key="t1" at={r.createdAt} />,
               <UserLink key="u" user={r.user} />,
               `${r.task ? `${r.endpoint} · ${r.task}` : r.endpoint}${r.videoSeconds ? ` · ${r.videoSeconds} s` : ""}`,
               <Badge key="s" tone={r.status < 400 ? "ok" : "danger"}>{`${r.status}${r.errorType ? ` ${r.errorType}` : ""}`}</Badge>,
@@ -84,7 +84,7 @@ export function PerceptosView() {
             title={(d) => `${num(d.credits)} credits held by ${count(d.total, "unfinished request")}`}
             head={["Started", "User", "Endpoint", "Key", "Credits", "Released by"]}
             empty="Nothing is on hold"
-            row={(r) => [fmtTime(r.createdAt), <UserLink key="u" user={r.user} />, r.endpoint, r.key, num(r.credits), <span key="e">{fmtTime(r.expiresAt)} {r.overdue && <Badge tone="warn">Overdue</Badge>}</span>]}
+            row={(r) => [<When key="t2" at={r.createdAt} />, <UserLink key="u" user={r.user} />, r.endpoint, r.key, num(r.credits), <span key="e"><When at={r.expiresAt} /> {r.overdue && <Badge tone="warn">Overdue</Badge>}</span>]}
           />
         </>
       )}

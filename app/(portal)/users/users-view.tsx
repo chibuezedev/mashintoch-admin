@@ -1,22 +1,29 @@
 "use client";
 
+import { useState } from "react";
+import { UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
+import { CreateUser } from "@/components/create-user";
+import { apiQuery } from "@/components/filters";
+import { useApi } from "@/components/list";
 import { Pager } from "@/components/pager";
 import { SearchBox } from "@/components/search";
 import { Bars } from "@/components/charts";
 import { StatusBadges } from "@/components/status";
-import { ago, Card, Empty, ErrorNote, fmtDay, num, PageHeader, Skeleton, When } from "@/components/ui";
+import { Badge, Card, Empty, ErrorNote, fmtDay, ListSkeleton, num, PageHeader, Skeleton, When } from "@/components/ui";
 import { api } from "@/lib/api";
 import { PLANS, planName, PRODUCT_NAME } from "@/lib/labels";
+import { useCan } from "@/lib/role";
+import { timeZone } from "@/lib/time-zone";
 import type { Page, Product, Signups, UserRow } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
 
-const FILTERS = ["q", "product", "plan", "verified", "pendingDeletion", "from", "to"];
+const FILTERS = ["q", "product", "plan", "verified", "pendingDeletion", "tag", "from", "to"];
 
 function SignupsCard() {
-  const { data, error, mutate } = useSWR("/users/signups?days=30", (p: string) => api.get<Signups>(p), { revalidateOnFocus: false });
+  const { data, error, mutate } = useSWR(`/users/signups?days=30&tz=${encodeURIComponent(timeZone())}`, (p: string) => api.get<Signups>(p), { revalidateOnFocus: false });
   return (
     <Card title="Signups, last 30 days" className="mb-4">
       {error ? (
@@ -27,7 +34,7 @@ function SignupsCard() {
         <div className="grid gap-5 md:grid-cols-[auto_minmax(0,1fr)]">
           <dl className="grid grid-cols-4 gap-5 md:grid-cols-2 md:content-start">
             {[
-              ["Today (UTC)", data.today],
+              ["Today", data.today],
               ["7 days", data.last7],
               ["30 days", data.inRange],
               ["All users", data.total],
@@ -48,7 +55,10 @@ function SignupsCard() {
 export function UsersView() {
   const f = useFilters();
   const router = useRouter();
-  const { data, error, mutate } = useSWR(`/users${f.search ? `?${f.search}` : ""}`, (p: string) => api.get<Page<UserRow>>(p), { keepPreviousData: true, revalidateOnFocus: false });
+  const canCreate = useCan("admin");
+  const [creating, setCreating] = useState(false);
+  const tags = useApi<{ items: string[] }>("/users/tags").data?.items ?? [];
+  const { data, error, mutate } = useSWR(`/users${apiQuery(f)}`, (p: string) => api.get<Page<UserRow>>(p), { keepPreviousData: true, revalidateOnFocus: false });
   const filtered = FILTERS.some((k) => f.get(k));
   const select = (key: string, label: string, options: [string, string][]) => (
     <label className="dc-field">
@@ -66,16 +76,28 @@ export function UsersView() {
 
   return (
     <>
-      <PageHeader title="Users" sub="Newest first. One Mashintoch account covers Chatterly and PerceptOS." />
+      <PageHeader
+        title="Users"
+        sub="Newest first. One Mashintoch account covers Chatterly and PerceptOS."
+        actions={
+          canCreate && (
+            <button type="button" className="dc-btn dc-btn-primary" onClick={() => setCreating(true)}>
+              <UserPlus aria-hidden="true" /> Add a user
+            </button>
+          )
+        }
+      />
+      {creating && <CreateUser onClose={() => setCreating(false)} onDone={(id) => router.push(`/users/${id}`)} />}
       <SignupsCard />
-      <div className="mb-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-3 xl:grid-cols-[minmax(160px,1fr)_repeat(4,112px)_repeat(2,140px)]">
-        <div className="col-span-2 sm:col-span-3 xl:col-span-1">
+      <div className="mb-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
+        <div className="col-span-2 sm:col-span-1">
           <SearchBox key={f.get("q") ? "q" : "empty"} value={f.get("q")} onChange={(q) => f.set({ q })} placeholder="Email, name or user ID" />
         </div>
         {select("product", "Product used", [["chatterly", "Chatterly"], ["perceptos", "PerceptOS"]])}
         {select("plan", "Plan", PLANS)}
         {select("verified", "Email", [["true", "Verified"], ["false", "Not verified"]])}
         {select("pendingDeletion", "Deletion", [["true", "Pending"]])}
+        {select("tag", "Tag", [...new Set([...tags, ...(f.get("tag") ? [f.get("tag")] : [])])].map((t) => [t, t]))}
         {(["from", "to"] as const).map((k) => (
           <label key={k} className="dc-field">
             <span className="dc-label">{k === "from" ? "Signed up from" : "to"}</span>
@@ -86,7 +108,7 @@ export function UsersView() {
       {error ? (
         <ErrorNote error={error} onRetry={() => void mutate()} />
       ) : !data ? (
-        <Skeleton className="h-80" />
+        <ListSkeleton />
       ) : (
         <>
           <Card flush>
@@ -122,6 +144,7 @@ export function UsersView() {
                             {u.name ?? u.email}
                           </Link>
                           {u.name && <span className="block dc-small dc-t2">{u.email}</span>}
+                          {u.tags.length > 0 && <span className="mt-1 flex flex-wrap gap-1">{u.tags.map((t) => <Badge key={t}>{t}</Badge>)}</span>}
                         </td>
                         <td>
                           <StatusBadges status={u.status} verified={u.verified} admin={u.admin} pendingDeletion={u.pendingDeletion} />

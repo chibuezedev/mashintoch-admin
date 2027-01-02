@@ -3,7 +3,7 @@
 import { apiQuery, currentTab, DateFilters, FilterRow, SelectFilter, TabBar, TextFilter } from "@/components/filters";
 import { ListTable, useApi, UserLink } from "@/components/list";
 import { TableCard } from "@/components/table";
-import { Badge, count, ErrorNote, num, PageHeader, Skeleton, When } from "@/components/ui";
+import { Badge, count, ErrorNote, ListSkeleton, num, PageHeader, When } from "@/components/ui";
 import { ENDPOINTS, words } from "@/lib/labels";
 import type { Page, Person, RequestRow, Reservation } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
@@ -27,7 +27,7 @@ interface Usage {
 function UsageTable({ path }: { path: string }) {
   const { data, error, mutate } = useApi<Usage>(path);
   if (error) return <ErrorNote error={error} onRetry={() => void mutate()} />;
-  if (!data) return <Skeleton className="h-80" />;
+  if (!data) return <ListSkeleton />;
   const total = (k: "calls" | "credits") => num(data.items.reduce((s, r) => s + r[k], 0));
   return (
     <TableCard

@@ -14,14 +14,19 @@ export type Target = { userId: string } | { source: string; id: string };
 export function Compose({ to, onClose, onSent }: { to: Target; onClose: () => void; onSent: () => void }) {
   const draft = useSWR(`/emails/draft${query(to)}`, (p: string) => api.get<Draft>(p), { revalidateOnFocus: false, revalidateIfStale: false });
   const [template, setTemplate] = useState("");
-  const [subject, setSubject] = useState("");
+  const [typed, setSubject] = useState<string | null>(null);
   const [body, setBody] = useState("");
+  const [quoting, setQuoting] = useState(true);
   const [html, setHtml] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   // One key per email: pressing Send twice, or again after a lost answer,
   // still sends it once.
   const [key, setKey] = useState(() => crypto.randomUUID());
+
+  const d = draft.data;
+  const subject = typed ?? d?.subject ?? "";
+  const message = quoting && d?.quote ? `${body.trim()}\n\n${d.quote}` : body;
 
   const pick = (id: string) => {
     const t = draft.data?.templates.find((x) => x.id === id);
@@ -43,11 +48,11 @@ export function Compose({ to, onClose, onSent }: { to: Target; onClose: () => vo
     }
     setBusy(false);
   };
-  const preview = () => run(async () => setHtml((await api.post<{ html: string }>("/emails/preview", { subject, body })).html));
+  const preview = () => run(async () => setHtml((await api.post<{ html: string }>("/emails/preview", { subject, body: message })).html));
   const send = () =>
     run(async () => {
       try {
-        const { email } = await api.post<{ email: EmailRow }>("/emails", { to, subject, body, template: template || undefined, key });
+        const { email } = await api.post<{ email: EmailRow }>("/emails", { to, subject, body: message, template: template || undefined, key });
         if (email.status !== "sent") throw new ApiError(0, "NOT_SENT", `This email is logged as ${email.status}. Check the person's email list before sending again.`);
         toast(`Sent to ${email.to}`);
         onSent();
@@ -59,7 +64,6 @@ export function Compose({ to, onClose, onSent }: { to: Target; onClose: () => vo
       }
     });
 
-  const d = draft.data;
   const close = () => {
     const untouched = !body.trim() || body === d?.templates.find((t) => t.id === template)?.body;
     if (untouched || window.confirm("Discard this email?")) onClose();
@@ -120,6 +124,12 @@ export function Compose({ to, onClose, onSent }: { to: Target; onClose: () => vo
                 <span className="dc-label">Message</span>
                 <textarea className="dc-textarea !min-h-[240px]" maxLength={10000} value={body} onChange={(e) => setBody(e.target.value)} />
               </label>
+              {d.quote && (
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" className="mt-1" checked={quoting} onChange={(e) => setQuoting(e.target.checked)} />
+                  Include their message below yours
+                </label>
+              )}
             </>
           ) : (
             <>

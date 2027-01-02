@@ -4,7 +4,7 @@ import Link from "next/link";
 import useSWR from "swr";
 import { Pager } from "@/components/pager";
 import { TableCard } from "@/components/table";
-import { ErrorNote, Skeleton } from "@/components/ui";
+import { ErrorNote, ListSkeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Page, Person } from "@/lib/types";
 import type { useFilters } from "@/lib/use-filters";
@@ -24,7 +24,7 @@ export const UserLink = ({ user }: { user: Person | null }) =>
 export function ListTable<T, P extends Page<T> = Page<T>>({ path, f, title, head, row, empty }: { path: string; f: ReturnType<typeof useFilters>; title: (d: P) => string; head: string[]; row: (item: T, reload: () => void) => React.ReactNode[]; empty: string }) {
   const { data, error, mutate } = useApi<P>(path);
   if (error) return <ErrorNote error={error} onRetry={() => void mutate()} />;
-  if (!data) return <Skeleton className="h-80" />;
+  if (!data) return <ListSkeleton />;
   return (
     <>
       <TableCard title={title(data)} head={head} rows={data.items.map((i) => row(i, () => void mutate()))} empty={empty} />

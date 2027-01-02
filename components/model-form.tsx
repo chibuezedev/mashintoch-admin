@@ -7,6 +7,7 @@ import { ArrowLeft, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "@/components/toast";
 import { Callout, Card, ErrorNote, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useCan } from "@/lib/role";
 import type { HubModel } from "@/lib/types";
 
 // The fields of a Hub model. The API checks the licence rules
@@ -35,6 +36,7 @@ const clear = (v: string) => v.trim();
 
 export function ModelForm({ model, onSaved }: { model?: HubModel; onSaved?: () => void }) {
   const router = useRouter();
+  const canSave = useCan("admin");
   const [t, setT] = useState<Text>(model ? fromModel(model) : EMPTY);
   const [flags, setFlags] = useState({ gated: model?.licence.gated ?? false, cloud: model?.runs.cloud ?? false, onDevice: model?.runs.onDevice ?? false, listed: model?.listed ?? true });
   const [files, setFiles] = useState<FileRow[]>(model?.files.map((x) => ({ ...x, sizeBytes: x.sizeBytes === undefined ? "" : String(x.sizeBytes) })) ?? []);
@@ -199,7 +201,7 @@ export function ModelForm({ model, onSaved }: { model?: HubModel; onSaved?: () =
           </div>
         </Card>
         {error !== null && <ErrorNote error={error} />}
-        <button type="submit" disabled={busy} className="dc-btn dc-btn-primary justify-self-start">
+        <button type="submit" disabled={busy || !canSave} className="dc-btn dc-btn-primary justify-self-start">
           {busy && <Loader2 aria-hidden="true" className="animate-spin" />} {model ? "Save" : "Add the model"}
         </button>
       </div>

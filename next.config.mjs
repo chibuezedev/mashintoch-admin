@@ -14,8 +14,9 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${GOOGLE}${dev ? " 'unsafe-eval'" : ""}`,
   `style-src 'self' 'unsafe-inline' ${GOOGLE}`,
-  // The email preview shows the logo from the media bucket.
-  "img-src 'self' data: https://media.mashintoch.com",
+  // A mailbox email's frame inherits this. Its own policy blocks images until
+  // someone presses "Load images" (components/mail-html.tsx).
+  "img-src 'self' data: https:",
   "font-src 'self'",
   `connect-src 'self' ${api} ${GOOGLE}${dev ? " ws:" : ""}`,
   `frame-src ${GOOGLE}`,
@@ -46,7 +47,7 @@ const config = {
     ];
   },
   async redirects() {
-    return [{ source: "/", destination: "/users", permanent: false }];
+    return [{ source: "/", destination: "/overview", permanent: false }];
   },
 };
 

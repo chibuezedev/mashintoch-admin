@@ -4,7 +4,7 @@ import { Download } from "lucide-react";
 import { Bars, Lines, type Point } from "@/components/charts";
 import { useApi } from "@/components/list";
 import { TableCard } from "@/components/table";
-import { Card, count, ErrorNote, fmtDay, num, PageHeader, Segmented, Skeleton, Stat } from "@/components/ui";
+import { Card, count, ErrorNote, fmtDay, num, PageHeader, Segmented, Skeleton, Stat, StatsSkeleton } from "@/components/ui";
 import { downloadCsv } from "@/lib/csv";
 import type { Metrics } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
@@ -122,7 +122,7 @@ export function MetricsView() {
       {error ? (
         <ErrorNote error={error} onRetry={() => void mutate()} />
       ) : !data ? (
-        <Skeleton className="h-96" />
+        <div className="grid gap-4"><StatsSkeleton /><Skeleton className="h-64" /></div>
       ) : (
         // The old period stays, dimmed, until the new one arrives.
         <div style={{ opacity: String(data.days) === days ? 1 : 0.6 }}>

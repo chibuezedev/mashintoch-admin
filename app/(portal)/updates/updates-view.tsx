@@ -7,6 +7,7 @@ import { ListTable, useApi } from "@/components/list";
 import { toast } from "@/components/toast";
 import { Badge, Callout, Card, count, Dialog, ErrorNote, num, PageHeader, type Tone, When } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useCan } from "@/lib/role";
 import type { Audience, Campaign, Page } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
 
@@ -102,7 +103,8 @@ function Writer({ audiences, onSent }: { audiences: Record<Audience, number> | u
 
 function Stop({ c, onChanged }: { c: Campaign; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
-  if (c.status !== "sending") return null;
+  const canStop = useCan("admin");
+  if (!canStop || c.status !== "sending") return null;
   return (
     <>
       <button type="button" className="dc-btn dc-btn-ghost dc-btn-sm" onClick={() => setOpen(true)}>
@@ -125,12 +127,13 @@ export function UpdatesView() {
   const path = `/campaigns${page ? `?page=${page}` : ""}`;
   const { data, mutate } = useApi<List>(path);
   const reload = () => void mutate();
+  const canSend = useCan("admin");
   return (
     <>
       <PageHeader title="Updates" sub="Email to people who asked for updates, and nobody else." />
       <div className="grid grid-cols-1 gap-4">
         {data && data.audiences.users === 0 && <Callout>No user has turned on updates yet. It&apos;s off by default, and only they can turn it on.</Callout>}
-        <Writer audiences={data?.audiences} onSent={reload} />
+        {canSend && <Writer audiences={data?.audiences} onSent={reload} />}
         <div>
           <ListTable<Campaign, List>
             path={path}

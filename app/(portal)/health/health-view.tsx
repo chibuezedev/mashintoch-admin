@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { useApi } from "@/components/list";
 import { TableCard } from "@/components/table";
-import { Badge, Callout, Card, ErrorNote, fmtTime, num, PageHeader, Skeleton, Stat, type Tone, When } from "@/components/ui";
+import { Badge, Callout, Card, ErrorNote, fmtTime, ListSkeleton, num, PageHeader, Stat, StatsSkeleton, type Tone, When } from "@/components/ui";
 import type { Health } from "@/lib/types";
 
 const STATUS: Record<Health["services"][number]["status"], [string, Tone]> = { up: ["Up", "ok"], down: ["Down", "danger"], unknown: ["Can't tell", "neutral"], off: ["Not set up", "neutral"] };
@@ -57,7 +57,7 @@ export function HealthView() {
           </button>
         }
       />
-      {error ? <ErrorNote error={error} onRetry={refresh} /> : !data ? <Skeleton className="h-80" /> : (
+      {error ? <ErrorNote error={error} onRetry={refresh} /> : !data ? <div className="grid gap-4"><ListSkeleton rows={6} /><StatsSkeleton n={3} /></div> : (
         <div className="grid grid-cols-1 gap-4">
           {down.length > 0 && <Callout tone="warn">{`${down.map((s) => s.name).join(", ")} ${down.length === 1 ? "is" : "are"} down.`}</Callout>}
           <TableCard

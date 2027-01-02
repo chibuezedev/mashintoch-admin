@@ -2,24 +2,58 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Mail, MailOpen } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, Check, Download, Mail, MailOpen } from "lucide-react";
 import useSWR, { useSWRConfig } from "swr";
 import { Compose } from "@/components/compose";
+import { MailBody } from "@/components/mail-html";
 import { EmailList } from "@/components/emails";
 import { Pager } from "@/components/pager";
 import { SearchBox } from "@/components/search";
 import { Facts } from "@/components/table";
 import { toast } from "@/components/toast";
-import { ago, Badge, Card, Empty, ErrorNote, fmtTime, PageHeader, Segmented, Skeleton, When } from "@/components/ui";
+import { Badge, Card, Empty, ErrorNote, fmtTime, ListSkeleton, PageHeader, Segmented, Skeleton, When } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
+import { useCan } from "@/lib/role";
 import { SOURCE_NAME, words } from "@/lib/labels";
 import type { InboxCounts, InboxDetail, InboxRow, InboxSource, Page } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
 
 const SOURCES = Object.keys(SOURCE_NAME) as InboxSource[];
 const titleOf = (r: InboxRow) => r.name ?? r.meta.url ?? r.email ?? "No name";
+const size = (b: number) => (b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1000))} KB`);
 
-function Detail({ row, onChanged }: { row: { source: InboxSource; id: string }; onChanged: () => void }) {
+function Attachments({ m }: { m: InboxDetail }) {
+  const files = m.meta.attachments ?? [];
+  if (!files.length) return null;
+  const download = async (i: number) => {
+    try {
+      const { url } = await api.get<{ url: string }>(`/inbox/mail/${m.id}/attachments/${i}`);
+      // The link makes the browser download it, so this page stays.
+      window.location.assign(url);
+    } catch (e) {
+      toast(errorText(e), "error");
+    }
+  };
+  return (
+    <ul className="grid gap-2" aria-label="Attachments">
+      {files.map((a, i) => (
+        <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="min-w-0 break-all">{a.name}</span>
+          <span className="dc-small dc-t2">{size(a.size)}</span>
+          {a.kept ? (
+            <button type="button" className="dc-btn dc-btn-ghost dc-btn-sm" onClick={() => void download(i)} aria-label={`Download ${a.name}`}>
+              <Download aria-hidden="true" /> Download
+            </button>
+          ) : (
+            <span className="dc-small dc-t2">Over 10 MB, so it wasn&apos;t kept. It&apos;s in Gmail.</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Detail({ row, onChanged, onClose }: { row: { source: InboxSource; id: string }; onChanged: () => void; onClose: () => void }) {
   const path = `/inbox/${row.source}/${row.id}`;
   // Audited, like a user's page: one read per opening.
   const { data: m, error, mutate } = useSWR(path, (p: string) => api.get<InboxDetail>(p), { revalidateOnFocus: false, revalidateOnReconnect: false, shouldRetryOnError: false });
@@ -27,14 +61,17 @@ function Detail({ row, onChanged }: { row: { source: InboxSource; id: string }; 
   const [busy, setBusy] = useState(false);
   const [writing, setWriting] = useState(false);
   const opened = useRef(false);
+  const canChange = useCan("support");
 
-  const change = async (body: { read?: boolean; replied?: boolean; note?: string }) => {
+  const change = async (body: { read?: boolean; replied?: boolean; archived?: boolean; note?: string }) => {
     setBusy(true);
     try {
       const next = await api.patch<InboxRow>(path, body);
       await mutate((old) => old && { ...old, ...next }, { revalidate: false });
       if (body.note) setNote("");
       onChanged();
+      if (body.archived !== undefined) toast(body.archived ? "Archived" : "Back in the inbox");
+      if (body.archived) onClose();
     } catch (e) {
       toast(errorText(e), "error");
     }
@@ -43,7 +80,7 @@ function Detail({ row, onChanged }: { row: { source: InboxSource; id: string }; 
 
   // Opening a message marks it read, once.
   useEffect(() => {
-    if (!m || opened.current) return;
+    if (!m || !canChange || opened.current) return;
     opened.current = true;
     if (m.readAt || m.source === "guests") return;
     api
@@ -53,14 +90,17 @@ function Detail({ row, onChanged }: { row: { source: InboxSource; id: string }; 
         onChanged();
       })
       .catch((e) => toast(errorText(e), "error"));
-  }, [m, path, mutate, onChanged]);
+  }, [m, canChange, path, mutate, onChanged]);
 
   if (error) return <ErrorNote error={error} onRetry={() => void mutate()} />;
   if (!m) return <Skeleton className="h-72" />;
   const x = m.meta;
   const facts: [string, React.ReactNode][] = [
     ["Received", <When key="t1" at={m.createdAt} />],
-    ["Email", m.email ?? m.user?.email],
+    [m.source === "mail" ? "From" : "Email", m.email ?? m.user?.email],
+    ...(x.to?.length ? [["To", x.to.join(", ")] as [string, string]] : []),
+    ...(x.cc?.length ? [["Cc", x.cc.join(", ")] as [string, string]] : []),
+    ...(x.replyTo && x.replyTo !== m.email ? [["Replies go to", x.replyTo] as [string, string]] : []),
     ...(x.company ? [["Company", x.company] as [string, string]] : []),
     ...(x.from ? [["Came from", x.from] as [string, string]] : []),
     ...(m.source === "newsletter" ? [["Consent", x.unsubscribedAt ? `Unsubscribed ${fmtTime(x.unsubscribedAt)}` : x.consent ? "Agreed to updates" : "No consent"] as [string, string]] : []),
@@ -73,9 +113,9 @@ function Detail({ row, onChanged }: { row: { source: InboxSource; id: string }; 
   return (
     <div className="grid grid-cols-1 gap-4">
       <Card
-        title={titleOf(m)}
+        title={x.subject ?? titleOf(m)}
         action={
-          m.canReply && (
+          m.canReply && canChange && (
             <button type="button" className="dc-btn dc-btn-primary dc-btn-sm" onClick={() => setWriting(true)}>
               <Mail aria-hidden="true" /> Reply
             </button>
@@ -83,15 +123,29 @@ function Detail({ row, onChanged }: { row: { source: InboxSource; id: string }; 
         }
       >
         <div className="grid gap-4">
-          {m.text && <p className="whitespace-pre-wrap break-words text-[15px]">{m.text}</p>}
-          <Facts items={facts} />
+          {m.source === "mail" ? (
+            <>
+              <Facts items={facts} />
+              {m.user && <p className="dc-small dc-t2">Linked by its From address, which can be faked. Check before acting on a request about the account.</p>}
+              <MailBody html={m.html} text={m.text} />
+              <Attachments m={m} />
+            </>
+          ) : (
+            <>
+              {m.text && <p className="whitespace-pre-wrap break-words text-[15px]">{m.text}</p>}
+              <Facts items={facts} />
+            </>
+          )}
           {m.source === "guests" && <p className="dc-small dc-t2">A Chatterly host invited this person. They never wrote to us, so there&apos;s no reply from here.</p>}
-          <div className="flex flex-wrap gap-2">
+          <div className={canChange ? "flex flex-wrap gap-2" : "hidden"}>
             <button type="button" disabled={busy} className="dc-btn dc-btn-secondary dc-btn-sm" onClick={() => void change({ read: !m.readAt })}>
               <MailOpen aria-hidden="true" /> {m.readAt ? "Mark unread" : "Mark read"}
             </button>
             <button type="button" disabled={busy} className="dc-btn dc-btn-secondary dc-btn-sm" onClick={() => void change({ replied: !m.repliedAt })}>
               <Check aria-hidden="true" /> {m.repliedAt ? "Mark not replied" : "Mark replied"}
+            </button>
+            <button type="button" disabled={busy} className="dc-btn dc-btn-secondary dc-btn-sm" onClick={() => void change({ archived: !m.archivedAt })}>
+              {m.archivedAt ? <ArchiveRestore aria-hidden="true" /> : <Archive aria-hidden="true" />} {m.archivedAt ? "Move to inbox" : "Archive"}
             </button>
           </div>
         </div>
@@ -106,8 +160,9 @@ function Detail({ row, onChanged }: { row: { source: InboxSource; id: string }; 
               </p>
             </div>
           ))}
+          {m.notes.length === 0 && !canChange && <p className="dc-t2">No notes</p>}
           <form
-            className="grid justify-items-start gap-2"
+            className={canChange ? "grid justify-items-start gap-2" : "hidden"}
             onSubmit={(e) => {
               e.preventDefault();
               if (note.trim()) void change({ note: note.trim() });
@@ -135,63 +190,87 @@ function Detail({ row, onChanged }: { row: { source: InboxSource; id: string }; 
   );
 }
 
+const isSource = (v: string): v is InboxSource => (SOURCES as string[]).includes(v);
+
 export function InboxView() {
   const f = useFilters();
   const { mutate: refresh } = useSWRConfig();
-  const source = (SOURCES as string[]).includes(f.get("source")) ? (f.get("source") as InboxSource) : "contact";
+  const chosen = f.get("source");
+  const source = isSource(chosen) ? chosen : "all";
   const params = new URLSearchParams(f.search);
   params.set("source", source);
   params.delete("open");
   const open = f.get("open");
+  const [from, id] = open.split(":");
+  const picked = isSource(from) && id ? { source: from, id } : null;
   const counts = useSWR("/inbox/counts", (p: string) => api.get<InboxCounts>(p), { revalidateOnFocus: false });
   const { data, error, mutate } = useSWR(`/inbox?${params}`, (p: string) => api.get<Page<InboxRow>>(p), { keepPreviousData: true, revalidateOnFocus: false });
-  // Opening one keeps the list's page.
-  const show = (id: string) => f.set({ open: id, page: f.get("page") || undefined });
+  const keepPage = { page: f.get("page") || undefined };
+  const close = () => f.set({ open: undefined, ...keepPage });
+  const badge = (n: number | undefined) => (n ? ` (${n})` : "");
+  const filtered = Boolean(f.get("q") || f.get("status"));
 
   return (
     <>
-      <PageHeader title="Inbox" sub="What people sent from the websites and the apps." />
-      <div className="mb-3 max-w-full overflow-x-auto">
-        <Segmented
-          label="Where from"
-          value={source}
-          onChange={(s) => f.set({ source: s, open: undefined, status: undefined, q: undefined })}
-          options={SOURCES.map((s) => ({ value: s, label: `${SOURCE_NAME[s]}${counts.data?.sources[s].unread ? ` (${counts.data.sources[s].unread})` : ""}` }))}
-        />
-      </div>
-      <div className="mb-3 grid max-w-lg grid-cols-[minmax(0,1fr)_140px] gap-3">
-        <SearchBox key={source} value={f.get("q")} onChange={(q) => f.set({ q, open: undefined })} placeholder="Search" />
-        <select aria-label="Status" className="dc-select" value={f.get("status")} onChange={(e) => f.set({ status: e.target.value, open: undefined })}>
-          <option value="">All</option>
-          <option value="unread">Unread</option>
-          <option value="read">Read</option>
-          <option value="replied">Replied</option>
-        </select>
+      <PageHeader title="Inbox" sub="Email to the mailbox, and what people sent from the websites and the apps." />
+      <div className={picked ? "max-lg:hidden" : ""}>
+        <div className="mb-3 max-w-full overflow-x-auto">
+          <Segmented
+            label="Where from"
+            value={source}
+            onChange={(s) => f.set({ source: s === "all" ? undefined : s, open: undefined, status: undefined, q: undefined })}
+            options={[{ value: "all" as const, label: `All${badge(counts.data?.unread)}` }, ...SOURCES.map((s) => ({ value: s, label: `${SOURCE_NAME[s]}${badge(counts.data?.sources[s]?.unread)}` }))]}
+          />
+        </div>
+        <div className="mb-3 grid max-w-lg grid-cols-[minmax(0,1fr)_140px] gap-3">
+          <SearchBox key={`${source}:${f.get("q") ? "set" : "empty"}`} value={f.get("q")} onChange={(q) => f.set({ q, open: undefined })} placeholder="Search" />
+          <select aria-label="Status" className="dc-select" value={f.get("status")} onChange={(e) => f.set({ status: e.target.value, open: undefined })}>
+            <option value="">All</option>
+            <option value="unread">Unread</option>
+            <option value="read">Read</option>
+            <option value="replied">Replied</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
       </div>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div>
+        <div className={picked ? "max-lg:hidden" : ""}>
           {error ? (
             <ErrorNote error={error} onRetry={() => void mutate()} />
           ) : !data ? (
-            <Skeleton className="h-72" />
+            <ListSkeleton />
           ) : (
             <>
               <Card flush>
                 {data.items.length === 0 ? (
-                  <Empty title={f.get("q") || f.get("status") ? "Nothing matches" : "Nothing here yet"} />
+                  <Empty
+                    title={filtered ? "Nothing matches" : "Nothing here yet"}
+                    action={
+                      filtered && (
+                        <button type="button" className="dc-btn dc-btn-secondary dc-btn-sm" onClick={() => f.set({ q: undefined, status: undefined })}>
+                          Clear filters
+                        </button>
+                      )
+                    }
+                  >
+                    {source === "mail" && !filtered && "Email to the mailbox shows up here once forwarding is set up. docs/INBOUND_MAIL.md in the server has the steps."}
+                  </Empty>
                 ) : (
                   <ul className="divide-y divide-[var(--c-border)]">
                     {data.items.map((r) => {
                       const unread = !r.readAt && r.source !== "guests";
+                      const key = `${r.source}:${r.id}`;
                       return (
-                        <li key={r.id}>
-                          <button type="button" onClick={() => show(r.id)} aria-current={open === r.id || undefined} className="block w-full px-4 py-3 text-left hover:bg-[var(--c-surface-2)] aria-[current]:bg-[var(--c-surface-2)]">
+                        <li key={key}>
+                          <button type="button" onClick={() => f.set({ open: key, ...keepPage })} aria-current={open === key || undefined} className="block w-full px-4 py-3 text-left hover:bg-[var(--c-surface-2)] aria-[current]:bg-[var(--c-surface-2)]">
                             <span className="flex items-center gap-2">
                               {unread && <span className="dc-dot text-[var(--c-chart-1)]" role="img" aria-label="Unread" />}
                               <span className={`min-w-0 flex-1 truncate ${unread ? "font-semibold" : "font-medium"}`}>{titleOf(r)}</span>
                               {r.repliedAt && <Badge tone="ok">Replied</Badge>}
+                              {source === "all" && <Badge>{SOURCE_NAME[r.source]}</Badge>}
                               <span className="shrink-0 dc-small dc-t3"><When at={r.createdAt} as="ago" /></span>
                             </span>
+                            {r.meta.subject && <span className={`mt-0.5 block truncate ${unread ? "font-medium" : ""}`}>{r.meta.subject}</span>}
                             <span className="mt-0.5 block truncate dc-small dc-t2">{r.text ?? (r.name ? r.email : (r.meta.from ?? ""))}</span>
                           </button>
                         </li>
@@ -204,15 +283,22 @@ export function InboxView() {
             </>
           )}
         </div>
-        {open ? (
-          <Detail
-            key={`${source}:${open}`}
-            row={{ source, id: open }}
-            onChanged={() => {
-              void mutate();
-              void refresh("/inbox/counts");
-            }}
-          />
+        {picked ? (
+          <div>
+            <button type="button" className="mb-3 inline-flex items-center gap-1.5 dc-small dc-t2 lg:hidden" onClick={close}>
+              <ArrowLeft aria-hidden="true" className="size-3.5" /> Back to the list
+            </button>
+            <Detail
+              key={open}
+              row={picked}
+              onClose={close}
+              onChanged={() => {
+                void mutate();
+                void refresh("/inbox/counts");
+                void refresh("/counts");
+              }}
+            />
+          </div>
         ) : (
           <Card className="max-lg:hidden">
             <Empty title="Pick a message to read it" />

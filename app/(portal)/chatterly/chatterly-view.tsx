@@ -4,7 +4,7 @@ import { apiQuery, currentTab, FilterRow, SelectFilter, TabBar, TextFilter } fro
 import { ListTable, useApi, UserLink } from "@/components/list";
 import { StateBadge } from "@/components/status";
 import { TableCard } from "@/components/table";
-import { count, ErrorNote, num, PageHeader, Skeleton, Stat, When } from "@/components/ui";
+import { count, ErrorNote, ListSkeleton, num, PageHeader, Stat, StatsSkeleton, When } from "@/components/ui";
 import { duration, words } from "@/lib/labels";
 import type { Person } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
@@ -61,7 +61,7 @@ const ran = (e: Episode) => (e.startedAt && e.endedAt ? duration((Date.parse(e.e
 function UsageTab({ path }: { path: string }) {
   const { data, error, mutate } = useApi<Usage>(path);
   if (error) return <ErrorNote error={error} onRetry={() => void mutate()} />;
-  if (!data) return <Skeleton className="h-80" />;
+  if (!data) return <div className="grid gap-4"><StatsSkeleton /><ListSkeleton /></div>;
   const k = data.kinds;
   return (
     <div className="grid grid-cols-1 gap-4">

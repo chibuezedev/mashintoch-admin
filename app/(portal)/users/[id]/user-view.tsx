@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Mail } from "lucide-react";
+import { ArrowLeft, Mail, Trash2, X } from "lucide-react";
 import useSWR from "swr";
+import { ActionDialog } from "@/components/action";
 import { Compose } from "@/components/compose";
 import { EmailList } from "@/components/emails";
 import { ErrorBoundary } from "@/components/error-boundary";
@@ -11,10 +12,13 @@ import { StateBadge, StatusBadges } from "@/components/status";
 import { Facts, TableCard } from "@/components/table";
 import { PaymentActions } from "@/components/payment-actions";
 import { AccountMenu, KeyRevoke, PerceptosActions } from "@/components/user-actions";
-import { ago, Badge, Card, Empty, ErrorNote, fmtDate, fmtTime, Meter, num, PageHeader, Segmented, Skeleton, When } from "@/components/ui";
-import { api } from "@/lib/api";
-import { PRODUCT_NAME, words } from "@/lib/labels";
-import type { UserDetail } from "@/lib/types";
+import { Badge, Card, Empty, ErrorNote, fmtDate, fmtTime, Meter, num, ListSkeleton, PageHeader, Segmented, Skeleton, When } from "@/components/ui";
+import { toast } from "@/components/toast";
+import { api, errorText } from "@/lib/api";
+import { PRODUCT_NAME, ROLE_NAME, words } from "@/lib/labels";
+import { useCan, useMe } from "@/lib/role";
+import { useFilters } from "@/lib/use-filters";
+import type { Internal, UserDetail } from "@/lib/types";
 
 type Tab = "overview" | "perceptos" | "chatterly" | "payments" | "emails" | "history";
 const TAB_NAME: Record<Tab, string> = { overview: "Overview", perceptos: "PerceptOS", chatterly: "Chatterly", payments: "Payments", emails: "Emails", history: "History" };
@@ -27,7 +31,135 @@ const json = (v: Record<string, unknown> | null) =>
     .map(([k, x]) => `${k}: ${typeof x === "object" ? JSON.stringify(x) : String(x)}`)
     .join(", ");
 
-function Overview({ u }: { u: UserDetail }) {
+function Notes({ u, onChanged }: { u: UserDetail; onChanged: (internal: Internal) => void }) {
+  const { tags, notes } = u.internal;
+  const canChange = useCan("support");
+  const canDeleteAny = useCan("admin");
+  const me = useMe().data?.admin.email;
+  const [tag, setTag] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState<Internal["notes"][number] | null>(null);
+  const path = `/users/${u.profile.id}`;
+  const act = async (fn: () => Promise<Internal>, done: () => void) => {
+    setBusy(true);
+    try {
+      onChanged(await fn());
+      done();
+    } catch (e) {
+      toast(errorText(e), "error");
+    }
+    setBusy(false);
+  };
+  const setTags = (next: string[]) => act(() => api.patch<Internal>(`${path}/tags`, { tags: next }), () => setTag(""));
+  return (
+    <Card title="Notes and tags">
+      <div className="grid gap-4">
+        <p className="dc-small dc-t2">Only the team sees these.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {tags.map((t) => (
+            <Badge key={t}>
+              {t}
+              {canChange && (
+                <button type="button" aria-label={`Remove the tag ${t}`} disabled={busy} onClick={() => void setTags(tags.filter((x) => x !== t))}>
+                  <X aria-hidden="true" className="size-3" />
+                </button>
+              )}
+            </Badge>
+          ))}
+          {!canChange && tags.length === 0 && <span className="dc-t2">No tags</span>}
+          {canChange && (
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (tag.trim()) void setTags([...tags, tag.trim()]);
+              }}
+            >
+              <input aria-label="New tag" className="dc-input !h-7 !w-32" maxLength={30} placeholder="Add a tag" value={tag} onChange={(e) => setTag(e.target.value)} />
+              <button type="submit" disabled={busy || !tag.trim()} className="dc-btn dc-btn-secondary dc-btn-sm">
+                Add
+              </button>
+            </form>
+          )}
+        </div>
+        {notes.map((n) => (
+          <div key={n.id} className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="whitespace-pre-wrap break-words">{n.text}</p>
+              <p className="dc-small dc-t3">
+                {n.by}, <When at={n.at} />
+              </p>
+            </div>
+            {(canDeleteAny || (canChange && n.by === me)) && (
+              <button type="button" aria-label="Delete this note" className="dc-btn dc-btn-ghost dc-btn-sm dc-btn-icon" onClick={() => setDeleting(n)}>
+                <Trash2 aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        ))}
+        {!canChange && notes.length === 0 && <p className="dc-t2">No notes</p>}
+        {canChange && (
+          <form
+            className="grid justify-items-start gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (note.trim()) void act(() => api.post<Internal>(`${path}/notes`, { text: note.trim() }), () => setNote(""));
+            }}
+          >
+            <textarea aria-label="New note" className="dc-textarea !min-h-[64px]" maxLength={2000} placeholder="Add a note" value={note} onChange={(e) => setNote(e.target.value)} />
+            <button type="submit" disabled={busy || !note.trim()} className="dc-btn dc-btn-secondary dc-btn-sm">
+              Add note
+            </button>
+          </form>
+        )}
+      </div>
+      {deleting && (
+        <ActionDialog
+          onClose={() => setDeleting(null)}
+          onDone={() => undefined}
+          spec={{
+            title: "Delete the note",
+            intro: <span className="whitespace-pre-wrap break-words">{deleting.text}</span>,
+            confirm: "Delete",
+            danger: true,
+            reason: false,
+            run: async () => {
+              onChanged(await api.delete<Internal>(`${path}/notes/${deleting.id}`));
+              return "Note deleted";
+            },
+          }}
+        />
+      )}
+    </Card>
+  );
+}
+
+function Received({ mail }: { mail: UserDetail["received"] }) {
+  return (
+    <Card title="Emails from them" flush>
+      {mail.length === 0 ? (
+        <Empty compact title="Nothing from their address in the mailbox" />
+      ) : (
+        <ul className="divide-y divide-[var(--c-border)]">
+          {mail.map((m) => (
+            <li key={m.id}>
+              <Link prefetch={false} href={`/inbox?source=mail&open=mail:${m.id}`} className="block px-4 py-3 hover:bg-[var(--c-surface-2)]">
+                <span className="flex items-center gap-3">
+                  <span className="min-w-0 flex-1 truncate font-medium">{m.subject}</span>
+                  <span className="dc-small dc-t2"><When at={m.at} /></span>
+                </span>
+                <span className="mt-0.5 block truncate dc-small dc-t2">{m.text}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function Overview({ u, onNotes }: { u: UserDetail; onNotes: (internal: Internal) => void }) {
   const p = u.profile;
   const methods = [p.signInMethods.password && "Password", p.signInMethods.google && "Google", p.signInMethods.apple && "Apple"].filter(Boolean).join(", ");
   return (
@@ -40,6 +172,7 @@ function Overview({ u }: { u: UserDetail }) {
             ["User ID", <span key="id" className="dc-mono">{p.id}</span>],
             ["Signed up", <When key="t1" at={p.createdAt} />],
             ["Status", words(p.status)],
+            ...(p.adminRole ? [["Portal role", ROLE_NAME[p.adminRole]] as [string, string]] : []),
             ["Email verified", p.verified ? "Yes" : "No"],
             ["Updates by email", p.productUpdates ? "Turned on" : "Off"],
             ["Signs in with", methods || "Nothing set"],
@@ -50,6 +183,7 @@ function Overview({ u }: { u: UserDetail }) {
           ]}
         />
       </Card>
+      <Notes u={u} onChanged={onNotes} />
       <TableCard
         title="Signed-in devices"
         head={["Device", "Place", "Signed in", "Last active"]}
@@ -214,7 +348,11 @@ const History = ({ u }: { u: UserDetail }) => (
 export function UserView({ id }: { id: string }) {
   // Every read of this page is audited, so it loads once per visit.
   const { data: u, error, mutate } = useSWR(`/users/${encodeURIComponent(id)}`, (p: string) => api.get<UserDetail>(p), { revalidateOnFocus: false, revalidateOnReconnect: false, shouldRetryOnError: false });
-  const [tab, setTab] = useState<Tab>("overview");
+  const f = useFilters();
+  const asked = f.get("tab");
+  const tab: Tab = asked in TAB_NAME ? (asked as Tab) : "overview";
+  const setTab = (t: Tab) => f.replace({ tab: t === "overview" ? "" : t });
+  const canEmail = useCan("support");
   const [writing, setWriting] = useState(false);
 
   const back = (
@@ -223,7 +361,7 @@ export function UserView({ id }: { id: string }) {
     </Link>
   );
   if (error) return <>{back}<ErrorNote error={error} onRetry={() => void mutate()} /></>;
-  if (!u) return <>{back}<Skeleton className="h-96" /></>;
+  if (!u) return <>{back}<Skeleton className="mb-5 h-8 w-56" /><div className="grid gap-4"><ListSkeleton rows={4} /><ListSkeleton rows={4} /></div></>;
   const p = u.profile;
   const reload = () => void mutate();
   return (
@@ -238,9 +376,11 @@ export function UserView({ id }: { id: string }) {
         }
         actions={
           <>
-            <button type="button" className="dc-btn dc-btn-primary" onClick={() => setWriting(true)}>
-              <Mail aria-hidden="true" /> Email
-            </button>
+            {canEmail && (
+              <button type="button" className="dc-btn dc-btn-primary" onClick={() => setWriting(true)}>
+                <Mail aria-hidden="true" /> Email
+              </button>
+            )}
             <AccountMenu u={u} onChanged={reload} />
           </>
         }
@@ -255,18 +395,23 @@ export function UserView({ id }: { id: string }) {
             { value: "perceptos", label: "PerceptOS" },
             { value: "chatterly", label: "Chatterly" },
             { value: "payments", label: `Payments${u.payments.length ? ` ${u.payments.length}` : ""}` },
-            { value: "emails", label: `Emails${u.emails.length ? ` ${u.emails.length}` : ""}` },
+            { value: "emails", label: `Emails${u.emails.length + u.received.length ? ` ${u.emails.length + u.received.length}` : ""}` },
             { value: "history", label: "History" },
           ]}
         />
       </div>
       <div className="grid grid-cols-1 gap-4">
-        <ErrorBoundary name={`${TAB_NAME[tab]} tab`} resetKey={`${tab}:${JSON.stringify(p)}`} onRetry={reload}>
-          {tab === "overview" && <Overview u={u} />}
+        <ErrorBoundary key={tab} name={`${TAB_NAME[tab]} tab`} resetKey={u} onRetry={reload}>
+          {tab === "overview" && <Overview u={u} onNotes={(internal) => void mutate((old) => old && { ...old, internal }, { revalidate: false })} />}
           {tab === "perceptos" && <Perceptos u={u} reload={reload} />}
           {tab === "chatterly" && <Chatterly u={u} />}
           {tab === "payments" && <Payments u={u} reload={reload} />}
-          {tab === "emails" && <EmailList emails={u.emails} />}
+          {tab === "emails" && (
+            <>
+              <EmailList emails={u.emails} />
+              <Received mail={u.received} />
+            </>
+          )}
           {tab === "history" && <History u={u} />}
         </ErrorBoundary>
       </div>

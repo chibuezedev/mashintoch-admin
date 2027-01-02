@@ -1,6 +1,7 @@
 "use client";
 
 import { SearchBox } from "@/components/search";
+import { withZone } from "@/lib/time-zone";
 import type { useFilters } from "@/lib/use-filters";
 
 type Filters = ReturnType<typeof useFilters>;
@@ -59,6 +60,6 @@ export const apiQuery = (f: Filters, extra: Record<string, string> = {}) => {
   const q = new URLSearchParams(f.search);
   q.delete("tab");
   for (const [k, v] of Object.entries(extra)) if (!q.has(k)) q.set(k, v);
-  const s = q.toString();
+  const s = withZone(q).toString();
   return s ? `?${s}` : "";
 };

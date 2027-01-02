@@ -5,7 +5,7 @@ import { ListTable, useApi, UserLink } from "@/components/list";
 import { PaymentActions } from "@/components/payment-actions";
 import { StateBadge } from "@/components/status";
 import { TableCard } from "@/components/table";
-import { Badge, count, ErrorNote, fmtDate, num, PageHeader, Skeleton, Stat, When } from "@/components/ui";
+import { Badge, count, ErrorNote, fmtDate, ListSkeleton, num, PageHeader, Stat, StatsSkeleton, When } from "@/components/ui";
 import { money, PRODUCT_NAME, words } from "@/lib/labels";
 import type { FailedRenewal, PaymentRow, Person, Revenue } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
@@ -20,7 +20,7 @@ const MODE: [string, string][] = [["test", "Test"]];
 function Renewals() {
   const { data, error, mutate } = useApi<{ items: FailedRenewal[] }>("/billing/failed-renewals");
   if (error) return <ErrorNote error={error} onRetry={() => void mutate()} />;
-  if (!data) return <Skeleton className="h-60" />;
+  if (!data) return <ListSkeleton rows={4} />;
   return (
     <TableCard
       title="Paid plans whose renewal failed or is late"
@@ -46,7 +46,7 @@ const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateStrin
 function RevenueTab({ path }: { path: string }) {
   const { data, error, mutate } = useApi<Revenue>(path);
   if (error) return <ErrorNote error={error} onRetry={() => void mutate()} />;
-  if (!data) return <Skeleton className="h-80" />;
+  if (!data) return <div className="grid gap-4"><StatsSkeleton n={3} /><ListSkeleton /></div>;
   const sum = (months: Revenue["months"]) => months.reduce((t, m) => t + m.chatterly + m.perceptos, 0);
   return (
     <div className="grid grid-cols-1 gap-4">

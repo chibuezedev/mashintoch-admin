@@ -2,8 +2,10 @@
 
 export type Product = "chatterly" | "perceptos";
 
+export type Role = "viewer" | "support" | "admin" | "owner";
+
 export interface Me {
-  admin: { id: string; email: string; name: string | null };
+  admin: { id: string; email: string; name: string | null; role: Role };
   expiresAt: string;
 }
 
@@ -25,6 +27,7 @@ export interface UserRow {
   lastSeenAt: string | null;
   products: Product[];
   plans: Record<Product, string>;
+  tags: string[];
   pendingDeletion: string | null;
 }
 
@@ -60,6 +63,11 @@ export interface AuditRow {
   reason: string | null;
 }
 
+export interface Internal {
+  tags: string[];
+  notes: { id: string; text: string; by: string; at: string }[];
+}
+
 export interface UserDetail {
   profile: {
     id: string;
@@ -67,6 +75,7 @@ export interface UserDetail {
     email: string;
     status: string;
     admin: boolean;
+    adminRole: Role | null;
     verified: boolean;
     createdAt: string | null;
     onboarding: { completed: boolean; selectedProduct: string | null; creatorType: string | null };
@@ -112,11 +121,13 @@ export interface UserDetail {
   };
   payments: PaymentRow[];
   emails: EmailRow[];
+  received: { id: string; subject: string; text: string; at: string }[];
+  internal: Internal;
   activity: { at: string; type: string; summary: string }[];
   audit: AuditRow[];
 }
 
-export type InboxSource = "contact" | "newsletter" | "hub" | "guests";
+export type InboxSource = "mail" | "contact" | "newsletter" | "hub" | "guests";
 
 export interface InboxRow {
   id: string;
@@ -125,6 +136,12 @@ export interface InboxRow {
   email: string | null;
   text: string | null;
   meta: {
+    subject?: string;
+    to?: string[];
+    cc?: string[];
+    replyTo?: string | null;
+    date?: string | null;
+    attachments?: { name: string; type: string; size: number; kept: boolean }[];
     company?: string | null;
     from?: string | null;
     consent?: boolean;
@@ -141,10 +158,12 @@ export interface InboxRow {
   createdAt: string;
   readAt: string | null;
   repliedAt: string | null;
+  archivedAt: string | null;
   notes: { text: string; by: string; at: string }[];
 }
 
 export interface InboxDetail extends InboxRow {
+  html: string | null;
   user: { id: string; email: string; name: string | null } | null;
   emails: EmailRow[];
   canReply: boolean;
@@ -159,7 +178,64 @@ export interface Draft {
   to: { email: string; name: string | null };
   from: string;
   replyTo: string;
+  subject: string | null;
+  quote: string | null;
   templates: { id: string; name: string; subject: string; body: string }[];
+}
+
+export interface Template {
+  id: string;
+  name: string;
+  subject: string;
+  body: string;
+  edited: boolean;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
+export interface Figures {
+  from: string;
+  signups: number;
+  revenueUsd: number;
+  payments: number;
+  failedPayments: number;
+}
+export interface Overview {
+  today: Figures;
+  week: Figures;
+  inbox: InboxCounts;
+  failedRenewals: number;
+}
+
+export type AlertKind = "signup" | "failedPayment" | "serviceDown" | "digest";
+export interface Settings {
+  alerts: Record<AlertKind, boolean>;
+  digestHour: number;
+  timeZone: string;
+  to: string;
+  mailbox: { configured: boolean; retentionDays: number };
+}
+
+export type GivenRole = Exclude<Role, "owner">;
+export interface Team {
+  members: { id: string; user: Person | null; role: Role; addedBy: string; addedAt: string }[];
+  invites: { id: string; email: string; role: GivenRole; invitedBy: string; createdAt: string; expiresAt: string; expired: boolean }[];
+  sessions: { id: string; user: Person | null; device: string; browser: string | null; os: string | null; ip: string | null; signedInAt: string; lastSeenAt: string; expiresAt: string; current: boolean }[];
+}
+export interface Invite {
+  email: string;
+  role: GivenRole;
+  invitedBy: string;
+  expiresAt: string;
+  hasPassword: boolean;
+  newPasswordMin: number;
+}
+
+export interface SearchResults {
+  users: Person[];
+  payments: { reference: string; product: Product; display: string; status: string; createdAt: string; user: Person | null }[];
+  keys: { id: string; name: string | null; prefix: string; lastFour: string; status: string; user: Person | null }[];
+  inbox: { id: string; source: InboxSource; name: string | null; email: string | null; title: string | null; createdAt: string }[];
 }
 
 export interface PaymentRow {

@@ -71,6 +71,34 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`dc-skel ${className}`} aria-hidden="true" />;
 }
 
+const WIDTHS = ["w-2/5", "w-3/5", "w-1/2", "w-2/3"];
+
+/** The shape of a list while it loads. */
+export function ListSkeleton({ rows = 8 }: { rows?: number }) {
+  return (
+    <div className="dc-card divide-y divide-[var(--c-border)]" role="status" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex h-11 items-center gap-6 px-4">
+          <Skeleton className={`h-3 ${WIDTHS[i % WIDTHS.length]}`} />
+          <Skeleton className="ml-auto h-3 w-16" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The shape of a row of figures while they load. */
+export const StatsSkeleton = ({ n = 4 }: { n?: number }) => (
+  <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="status" aria-label="Loading">
+    {Array.from({ length: n }, (_, i) => (
+      <div key={i} className="dc-card dc-stat">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="mt-3 h-6 w-16" />
+      </div>
+    ))}
+  </div>
+);
+
 export function Empty({ icon, title, children, action, compact }: { icon?: React.ReactNode; title: string; children?: React.ReactNode; action?: React.ReactNode; compact?: boolean }) {
   return (
     <div className={`dc-empty ${compact ? "!py-6" : ""}`}>

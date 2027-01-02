@@ -12,7 +12,7 @@ import type { Me } from "@/lib/types";
 // Only a path on this site.
 const nextPath = () => {
   const next = new URLSearchParams(window.location.search).get("next") ?? "";
-  return /^\/(?![/\\])/.test(next) ? next : "/users";
+  return /^\/(?![/\\])/.test(next) ? next : "/overview";
 };
 
 export function LoginForm() {
@@ -62,7 +62,7 @@ export function LoginForm() {
         </div>
         <div className="dc-card p-5">
           <h1 className="dc-title">Sign in</h1>
-          <p className="dc-t2 mt-1">With your Mashintoch account. Admins only.</p>
+          <p className="dc-t2 mt-1">With your Mashintoch account. Only people on the team can sign in.</p>
           <form
             className="mt-5 grid gap-3.5"
             onSubmit={(e) => {

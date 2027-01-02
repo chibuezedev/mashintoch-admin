@@ -6,6 +6,7 @@ import { ActionDialog, type ActionSpec } from "@/components/action";
 import { MenuButton, type MenuItem } from "@/components/menu";
 import { api } from "@/lib/api";
 import { planName } from "@/lib/labels";
+import { useCan } from "@/lib/role";
 import { Badge, fmtTime, num, When } from "@/components/ui";
 import type { UserDetail } from "@/lib/types";
 
@@ -15,20 +16,23 @@ const icon = "size-4 dc-t2";
 export function AccountMenu({ u, onChanged }: { u: UserDetail; onChanged: () => void }) {
   const [action, setAction] = useState<ActionSpec | null>(null);
   const p = u.profile;
+  const canManage = useCan("admin");
+  const canEmail = useCan("support");
+  const onTeam = p.admin || p.adminRole !== null;
   const path = `/users/${p.id}`;
   const post = (to: string, done: string) => async (reason: string) => {
     await api.post(path + to, { reason });
     return done;
   };
   const subscribed = u.perceptos.account?.billedBy === "paystack" || (u.chatterly.account && u.chatterly.account.plan !== "Free");
-  const items: MenuItem[] = [
-    ...(!p.verified && p.status === "PENDING"
-      ? [{ label: "Resend verification", icon: <MailCheck aria-hidden="true" className={icon} />, onSelect: () => setAction({ title: "Resend the verification email", intro: `A new code goes to ${p.email}. It replaces the old one.`, confirm: "Send", reason: false, run: post("/resend-verification", "Verification email sent") }) }]
+  const all: (MenuItem & { needs?: "support" })[] = [
+    ...(canEmail && !p.verified && p.status === "PENDING"
+      ? [{ needs: "support" as const, label: "Resend verification", icon: <MailCheck aria-hidden="true" className={icon} />, onSelect: () => setAction({ title: "Resend the verification email", intro: `A new code goes to ${p.email}. It replaces the old one${p.signInMethods.password ? "" : " and lets them set a password"}.`, confirm: "Send", reason: false, run: post("/resend-verification", "Verification email sent") }) }]
       : []),
     { label: "Sign out everywhere", icon: <LogOut aria-hidden="true" className={icon} />, onSelect: () => setAction({ title: "Sign out everywhere", intro: "Ends every session on every device. They can sign in again. API keys keep working.", confirm: "Sign them out", danger: true, run: post("/sign-out", "Signed out everywhere") }) },
     ...(p.status === "SUSPENDED"
       ? [{ label: "Unsuspend", icon: <RotateCcw aria-hidden="true" className={icon} />, onSelect: () => setAction({ title: "Unsuspend the account", intro: "They can sign in again and their API keys work again.", confirm: "Unsuspend", run: post("/unsuspend", "Unsuspended") }) }]
-      : p.admin
+      : onTeam
         ? []
         : [
             {
@@ -52,7 +56,7 @@ export function AccountMenu({ u, onChanged }: { u: UserDetail; onChanged: () => 
           ]),
     ...(p.pendingDeletion
       ? [{ label: "Cancel the deletion", icon: <Undo2 aria-hidden="true" className={icon} />, onSelect: () => setAction({ title: "Cancel the deletion", intro: `The account stays. It was going to be deleted on ${fmtTime(p.pendingDeletion!.scheduledFor)}. They get an email.`, confirm: "Keep the account", run: post("/deletion/cancel", "Deletion cancelled") }) }]
-      : p.admin
+      : onTeam
         ? []
         : [
             {
@@ -70,6 +74,8 @@ export function AccountMenu({ u, onChanged }: { u: UserDetail; onChanged: () => 
             },
           ]),
   ];
+  const items = all.filter((i) => canManage || i.needs === "support");
+  if (!items.length) return null;
   return (
     <>
       <MenuButton label="Account actions" trigger={<MoreHorizontal aria-hidden="true" />} triggerClassName="dc-btn dc-btn-secondary dc-btn-icon" items={items} width={210} />
@@ -183,6 +189,7 @@ function PlanDialog({ u, onClose, onDone }: { u: UserDetail; onClose: () => void
 /** Credits, plan and video beta, on the PerceptOS tab. */
 export function PerceptosActions({ u, onChanged }: { u: UserDetail; onChanged: () => void }) {
   const [open, setOpen] = useState<"credits" | "plan" | "video" | null>(null);
+  const canManage = useCan("admin");
   const on = u.perceptos.account?.videoBeta === true;
   const close = () => setOpen(null);
   const button = (k: typeof open, label: string) => (
@@ -190,6 +197,7 @@ export function PerceptosActions({ u, onChanged }: { u: UserDetail; onChanged: (
       {k === "credits" && <Coins aria-hidden="true" />} {label}
     </button>
   );
+  if (!canManage) return null;
   return (
     <div className="flex flex-wrap gap-2">
       {button("credits", "Adjust credits")}
@@ -219,7 +227,9 @@ export function PerceptosActions({ u, onChanged }: { u: UserDetail; onChanged: (
 
 export function KeyRevoke({ k, onChanged }: { k: UserDetail["perceptos"]["keys"][number]; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
+  const canManage = useCan("admin");
   if (k.status === "REVOKED") return k.revokedAt ? <Badge><When at={k.revokedAt} /></Badge> : null;
+  if (!canManage) return null;
   return (
     <>
       <button type="button" className="dc-btn dc-btn-ghost dc-btn-sm" onClick={() => setOpen(true)}>

@@ -179,15 +179,43 @@ html:has(.dc) .mv-layer {
   padding: 8px;
 }
 .dc-nav-group {
-  margin-top: 16px;
+  margin-top: 12px;
 }
-.dc-nav-group > p {
-  padding: 0 8px 4px;
+.dc-stat-link {
+  display: block;
+  transition: border-color 0.12s ease;
+}
+.dc-stat-link:hover {
+  border-color: var(--c-text-3);
+}
+.dc-nav-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 24px;
+  margin-bottom: 2px;
+  padding: 0 8px;
   font-size: 11px;
   font-weight: 600;
   color: var(--c-text-3);
   text-transform: uppercase;
   letter-spacing: 0.06em;
+}
+.dc-nav-heading:hover {
+  color: var(--c-text);
+}
+.dc-nav-heading > svg {
+  width: 12px;
+  height: 12px;
+  margin-left: auto;
+  transition: transform 0.12s ease;
+}
+.dc-nav-heading > .dc-badge + svg {
+  margin-left: 0;
+}
+.dc-nav-heading[aria-expanded="false"] > svg {
+  transform: rotate(-90deg);
 }
 .dc-nav-item {
   position: relative;
@@ -466,6 +494,9 @@ html:has(.dc) .mv-layer {
   box-shadow: var(--shadow-sm);
   transition: transform 0.15s ease;
 }
+.dc-switch:disabled {
+  opacity: 0.55;
+}
 .dc-switch[aria-checked="true"] {
   background: var(--c-ok-solid);
 }
@@ -683,6 +714,8 @@ html:has(.dc) .mv-layer {
   top: 14vh;
   transform: translateX(-50%);
   width: min(480px, calc(100vw - 32px));
+  max-height: 82vh;
+  overflow-y: auto;
   border-radius: var(--r-lg);
   background: var(--c-surface);
   border: 1px solid var(--c-border);

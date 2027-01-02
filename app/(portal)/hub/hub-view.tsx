@@ -10,6 +10,7 @@ import { MenuButton } from "@/components/menu";
 import { Badge, count, num, PageHeader, type Tone, When } from "@/components/ui";
 import { api } from "@/lib/api";
 import { words } from "@/lib/labels";
+import { useCan } from "@/lib/role";
 import type { HubCard, Suggestion } from "@/lib/types";
 import { useFilters } from "@/lib/use-filters";
 
@@ -21,6 +22,7 @@ const RATING: Record<string, Tone> = { Green: "ok", Amber: "warn", Red: "danger"
 const STATE: Record<string, Tone> = { pending: "warn", accepted: "ok", rejected: "neutral" };
 
 function Review({ s, onChanged }: { s: Suggestion; onChanged: () => void }) {
+  const canReview = useCan("admin");
   const [status, setStatus] = useState<Suggestion["status"] | null>(null);
   const [slug, setSlug] = useState(s.modelSlug ?? "");
   const [note, setNote] = useState("");
@@ -56,6 +58,7 @@ function Review({ s, onChanged }: { s: Suggestion; onChanged: () => void }) {
     pending: { title: "Reopen the suggestion", intro: "It goes back to waiting for review.", confirm: "Reopen", reason: false, run: () => save("Reopened") },
   };
   const icon = "size-4 dc-t2";
+  if (!canReview) return null;
   return (
     <>
       <MenuButton
@@ -74,15 +77,18 @@ function Review({ s, onChanged }: { s: Suggestion; onChanged: () => void }) {
 export function HubView() {
   const f = useFilters();
   const tab = currentTab(f, TABS);
+  const canAdd = useCan("admin");
   return (
     <>
       <PageHeader
         title="Hub"
         sub="Links people suggested, and the models listed in the PerceptOS Hub."
         actions={
-          <Link prefetch={false} href="/hub/new" className="dc-btn dc-btn-primary">
-            <Plus aria-hidden="true" /> Add a model
-          </Link>
+          canAdd && (
+            <Link prefetch={false} href="/hub/new" className="dc-btn dc-btn-primary">
+              <Plus aria-hidden="true" /> Add a model
+            </Link>
+          )
         }
       />
       <TabBar f={f} tabs={TABS} label="Section" />

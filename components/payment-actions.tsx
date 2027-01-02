@@ -5,16 +5,18 @@ import { ExternalLink, Mail, Undo2 } from "lucide-react";
 import { ActionDialog, type ActionSpec } from "@/components/action";
 import { MenuButton, type MenuItem } from "@/components/menu";
 import { api } from "@/lib/api";
+import { useCan } from "@/lib/role";
 import type { PaymentRow } from "@/lib/types";
 
 /** What can be done with one payment: see it in Paystack, record a refund, send the receipt again. */
 export function PaymentActions({ p, onChanged }: { p: PaymentRow; onChanged: () => void }) {
   const [action, setAction] = useState<ActionSpec | null>(null);
+  const canManage = useCan("admin");
   const path = `/billing/payments/${p.product}/${encodeURIComponent(p.reference)}`;
   const icon = "size-4 dc-t2";
   const items: MenuItem[] = [
     ...(p.paystackUrl ? [{ label: "Open in Paystack", icon: <ExternalLink aria-hidden="true" className={icon} />, onSelect: () => window.open(p.paystackUrl!, "_blank", "noopener,noreferrer") }] : []),
-    ...(p.receipt
+    ...(canManage && p.receipt
       ? [
           {
             label: "Send the receipt again",
@@ -24,7 +26,7 @@ export function PaymentActions({ p, onChanged }: { p: PaymentRow; onChanged: () 
           },
         ]
       : []),
-    ...(p.status === "success"
+    ...(canManage && p.status === "success"
       ? [
           {
             label: "Mark refunded",
